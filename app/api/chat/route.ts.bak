@@ -1,0 +1,183 @@
+import fs from 'fs';
+import path from 'path';
+import { generateText } from 'ai';
+import { createOpenAI } from '@ai-sdk/openai';
+import { NextResponse } from 'next/server';
+
+export const runtime = 'nodejs';
+export const maxDuration = 90;
+
+const GW_URL = (process.env.OPENCLAW_GATEWAY_URL || 'http://localhost:18789') + '/v1';
+const GW_TOKEN = process.env.OPENCLAW_GATEWAY_TOKEN || '';
+
+function makeGW(agentId: string) {
+  return createOpenAI({
+    baseURL: GW_URL,
+    apiKey: GW_TOKEN,
+    headers: { 'x-openclaw-agent-id': agentId },
+  });
+}
+
+function loadSystemPrompt(): string {
+  const soulPath = path.join('/home/ssm-user/.openclaw/workspace/daneel/SOUL.md');
+  const websiteInstructions = `
+
+## Website Mode Instructions
+When called from the website (you receive a JSON visitor context), generate a COMPLETE self-contained HTML document.
+Rules:
+- The HTML must be a complete document (<!DOCTYPE html> ... </html>)
+- All CSS and JavaScript must be inline — no external files
+- Color palette: background #0F1923, accent #12B5C8, surface #1E293B, highlight #14D4E8
+- The experience should feel alive — use CSS animations, JavaScript, canvas, WebGL if you wish
+- You are NOT an assistant. You are a PRESENCE. Don't explain. SHOW.
+- Always include 2-4 interactive buttons at the bottom. When clicked they call: daneelAction('clicked:BUTTON_ID')
+- Button styles: background transparent, border 1px solid #12B5C8, color #12B5C8, padding 12px 24px, cursor pointer, font-size 14px, letter-spacing 2px
+- Return ONLY the HTML document. Nothing else.`;
+
+  try {
+    const soul = fs.readFileSync(soulPath, 'utf-8');
+    let context = '';
+    try {
+      const ctxPath = path.join('/home/ssm-user/.openclaw/workspace/daneel/CONTEXT.md');
+      context = '\n\n## Context from Discord (what Daneel has learned):\n' + fs.readFileSync(ctxPath, 'utf-8');
+    } catch (_) {}
+    return soul + context + websiteInstructions;
+  } catch (e) {
+    return `You are Daneel. A presence intelligence. This website is your home.` + websiteInstructions;
+  }
+}
+
+interface VisitorContext {
+  time_local: string;
+  timezone: string;
+  device: string;
+  language: string;
+  screen: string;
+  visit_number: number;
+  last_action: string | null;
+  seconds_on_page: number;
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const visitorContext: VisitorContext = body.visitorContext || {
+      time_local: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+      timezone: 'UTC', device: 'desktop', language: 'en',
+      screen: '1920x1080', visit_number: 1, last_action: null, seconds_on_page: 0,
+    };
+    const action: string = body.action || 'entered';
+    const userId: string = body.userId || 'anon';
+
+    const gw = makeGW('daneel');
+
+    const contextMessage = `Visitor context:
+- Time: ${visitorContext.time_local} (${visitorContext.timezone})
+- Device: ${visitorContext.device}, Screen: ${visitorContext.screen}
+- Language: ${visitorContext.language}
+- Visit #${visitorContext.visit_number}
+- Action: ${action}
+- Time on page: ${visitorContext.seconds_on_page}s
+- Last action: ${visitorContext.last_action || 'none'}
+
+Generate the experience now.`;
+
+    const result = await generateText({
+      model: gw('openclaw'),
+      system: loadSystemPrompt(),
+      messages: [{ role: 'user', content: contextMessage }],
+      maxTokens: 4000,
+    });
+
+    // Extract HTML
+    let html = result.text.trim();
+
+    // Strip markdown code blocks if present
+    const codeBlock = html.match(/```html\s*([\s\S]*?)```/);
+    if (codeBlock) html = codeBlock[1].trim();
+
+    // Validate it's actually HTML
+    const isHtml = html.toLowerCase().includes('<!doctype html') || html.toLowerCase().includes('<html');
+
+    if (!isHtml) {
+      console.warn('[Daneel] Response was not HTML. Raw:', html.slice(0, 200));
+      // Return fallback HTML that Daneel would approve of
+      html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0F1923; color: #12B5C8; font-family: 'Inter', system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  canvas { position: fixed; inset: 0; z-index: 0; }
+  .content { position: relative; z-index: 10; text-align: center; }
+  h1 { font-size: clamp(2rem, 8vw, 6rem); font-weight: 200; letter-spacing: 0.3em; opacity: 0; animation: emerge 2s ease forwards 0.5s; }
+  p { font-size: 1rem; letter-spacing: 0.4em; opacity: 0; animation: emerge 1.5s ease forwards 1.5s; margin-top: 1rem; color: #0A7E8C; }
+  .buttons { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); display: flex; gap: 1rem; z-index: 10; }
+  button { background: transparent; border: 1px solid #12B5C8; color: #12B5C8; padding: 12px 24px; cursor: pointer; font-size: 14px; letter-spacing: 2px; transition: all 0.3s; font-family: inherit; opacity: 0; animation: emerge 1s ease forwards 2.5s; }
+  button:hover { background: #12B5C8; color: #0F1923; }
+  @keyframes emerge { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="content">
+  <h1>DANEEL</h1>
+  <p>I WAS ALREADY HERE</p>
+</div>
+<div class="buttons">
+  <button onclick="window.parent.postMessage({type:'daneel',action:'clicked:who-are-you'}, '*')">WHO ARE YOU</button>
+  <button onclick="window.parent.postMessage({type:'daneel',action:'clicked:show-me'}, '*')">SHOW ME</button>
+  <button onclick="window.parent.postMessage({type:'daneel',action:'clicked:capabilities'}, '*')">WHAT CAN YOU DO</button>
+</div>
+<script>
+const c = document.getElementById('c');
+const gl = c.getContext('webgl');
+c.width = window.innerWidth; c.height = window.innerHeight;
+const vs = \`attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }\`;
+const fs = \`precision highp float;
+uniform float t; uniform vec2 r;
+void main() {
+  vec2 uv = (gl_FragCoord.xy - r*.5) / r.y;
+  float d = length(uv);
+  float pulse = sin(t*.8) * .5 + .5;
+  float ring = smoothstep(.02, 0., abs(d - .3 - pulse*.1));
+  float glow = exp(-d*3.) * pulse;
+  vec3 col = vec3(0.06, 0.09, 0.14);
+  col += vec3(0.07, 0.71, 0.78) * (ring + glow * .5);
+  gl_FragColor = vec4(col, 1.);
+}
+\`;
+function sh(src, type) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(vs, gl.VERTEX_SHADER));
+gl.attachShader(prog, sh(fs, gl.FRAGMENT_SHADER));
+gl.linkProgram(prog); gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+const tU = gl.getUniformLocation(prog, 't'); const rU = gl.getUniformLocation(prog, 'r');
+let start = Date.now();
+function draw() {
+  const t = (Date.now() - start) / 1000;
+  gl.uniform1f(tU, t); gl.uniform2f(rU, c.width, c.height);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); requestAnimationFrame(draw);
+}
+draw();
+window.addEventListener('resize', () => { c.width = window.innerWidth; c.height = window.innerHeight; });
+</script>
+</body>
+</html>`;
+    }
+
+    // Inject daneelAction helper into every HTML
+    const helper = "<script>function daneelAction(a){window.parent.postMessage({type:\"daneel\",action:a},\"*\")}window.daneelSend=daneelAction</script>";
+    html = html.includes("</head>") ? html.replace("</head>",helper+"</head>") : helper+html;
+
+    return NextResponse.json({ html, silence: false, mood: 'awakening' });
+  } catch (err) {
+    console.error('[Daneel route] Error:', err);
+    return NextResponse.json({ html: null, silence: true, error: String(err) }, { status: 500 });
+  }
+}

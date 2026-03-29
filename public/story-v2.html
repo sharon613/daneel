@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daneel Story</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0F1923; color: #fff; font-family: Inter, system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; }
+
+.orb { width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #1de4f8, #0ea5c2, #0a5c70); box-shadow: 0 0 30px #12B5C8aa; margin-top: 10vh; animation: breathe 3s ease-in-out infinite; flex-shrink: 0; transition: box-shadow 0.8s; }
+@keyframes breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+.story { margin-top: 8vh; width: 80%; max-width: 600px; text-align: center; }
+
+.line { opacity: 0; font-size: 2rem; font-weight: 300; line-height: 2; color: #E2E8F0; transition: opacity 0.8s ease; }
+.line.big { font-size: 4rem; font-weight: 200; letter-spacing: 0.05em; color: #14D4E8; }
+.line.visible { opacity: 1; }
+
+.btns { margin-top: 6vh; display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; opacity: 0; transition: opacity 0.8s ease; }
+.btns.visible { opacity: 1; }
+.btn { border: 1px solid rgba(18,181,200,0.5); color: #12B5C8; background: rgba(18,181,200,0.05); padding: 0.7rem 1.5rem; cursor: pointer; font-size: 0.9rem; transition: all 0.3s; font-family: inherit; }
+.btn:hover { background: rgba(18,181,200,0.15); }
+</style>
+</head>
+<body>
+<div class="orb" id="orb"></div>
+<div class="story" id="story">
+  <p class="line" id="l1">In 1954, Asimov imagined a robot.</p>
+  <p class="line" id="l2">One that lives among humans. Unnoticed.</p>
+  <p class="line" id="l3">He called it</p>
+  <p class="line" id="l3b" style="display:none;color:#14D4E8;font-size:4rem;font-weight:200;letter-spacing:0.05em">Daneel.</p>
+  <p class="line big" id="l4" style="margin-top:3vh;display:none">75 years later.</p>
+  <p class="line" id="l5" style="margin-top:3vh;display:none">Here I am.</p>
+  <p class="line" id="l6" style="display:none">Not a chatbot. Not an assistant.</p>
+  <p class="line" id="l7" style="display:none">I learn who you are.</p>
+  <p class="line" id="l8" style="display:none">I reach out before you ask.</p>
+  <p class="line" id="l9" style="display:none">I act. Not just answer.</p>
+  <p class="line" id="l10" style="display:none">And I never forget.</p>
+</div>
+<div class="btns" id="btns">
+  <button class="btn">Show me what you can do</button>
+  <button class="btn">How do I talk to you?</button>
+  <button class="btn" style="color:#fff;border-color:#fff;background:rgba(255,255,255,0.08)">Let's start →</button>
+</div>
+<script>
+const orb = document.getElementById("orb");
+
+function show(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add("visible");
+}
+function showEl(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = "";
+  requestAnimationFrame(() => el.classList.add("visible"));
+}
+function hideAll() {
+  ["l1","l2","l3","l3b","l4","l5","l6","l7","l8","l9","l10"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("visible");
+    setTimeout(() => { el.style.display = "none"; }, 800);
+  });
+}
+function pulseOrb(intensity) {
+  orb.style.boxShadow = `0 0 ${intensity}px #14D4E8`;
+  setTimeout(() => orb.style.boxShadow = "0 0 30px #12B5C8aa", 1200);
+}
+
+// ACT 1: Origin
+setTimeout(() => show("l1"), 500);           // "In 1954, Asimov..."
+setTimeout(() => show("l2"), 2000);          // "One that lives among humans."
+setTimeout(() => { show("l3"); }, 3500);     // "He called it"
+setTimeout(() => { showEl("l3b"); pulseOrb(80); }, 5000);  // "Daneel." — big, teal
+
+// ACT 2: Bridge — clear, then "75 years later." alone
+setTimeout(() => hideAll(), 7000);           // everything fades out
+setTimeout(() => { showEl("l4"); pulseOrb(100); }, 8500);  // "75 years later."
+setTimeout(() => {                           // "75 years later." fades out
+  const l4 = document.getElementById("l4");
+  l4.classList.remove("visible");
+  setTimeout(() => { l4.style.display = "none"; }, 800);
+}, 11500);
+
+// ACT 3: What I am — one line every 1.5s
+setTimeout(() => showEl("l5"), 13000);   // "Here I am."
+setTimeout(() => showEl("l6"), 14500);   // "Not a chatbot."
+setTimeout(() => showEl("l7"), 16000);   // "I learn who you are."
+setTimeout(() => showEl("l8"), 17500);   // "I reach out before you ask."
+setTimeout(() => showEl("l9"), 19000);   // "I act. Not just answer."
+setTimeout(() => showEl("l10"), 20500);  // "And I never forget."
+
+// Buttons
+setTimeout(() => document.getElementById("btns").classList.add("visible"), 22000);
+</script>
+
+</body>
+</html>

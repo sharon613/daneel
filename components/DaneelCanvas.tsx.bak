@@ -1,0 +1,165 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+interface DaneelResponse {
+  html: string | null;
+  silence: boolean;
+  mood?: string;
+}
+
+interface VisitorContext {
+  time_local: string;
+  timezone: string;
+  device: string;
+  language: string;
+  screen: string;
+  visit_number: number;
+  last_action: string | null;
+  seconds_on_page: number;
+}
+
+function buildVisitorContext(visitNumber: number, lastAction: string | null, secondsOnPage: number): VisitorContext {
+  const now = new Date();
+  return {
+    time_local: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    device: /Mobi|Android/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
+    language: navigator.language || 'en',
+    screen: `${window.screen.width}x${window.screen.height}`,
+    visit_number: visitNumber,
+    last_action: lastAction,
+    seconds_on_page: secondsOnPage,
+  };
+}
+
+function getUserId(): string {
+  const key = 'daneel_uid';
+  let uid = localStorage.getItem(key);
+  if (!uid) {
+    uid = 'u' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem(key, uid);
+  }
+  return uid;
+}
+
+export default function DaneelCanvas() {
+  const [html, setHtml] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const hasBooted = useRef(false);
+  const isFetching = useRef(false);
+  const visitNumber = useRef(1);
+  const startTime = useRef(Date.now());
+
+  // ─── Listen for postMessage from iframe ───────────────────────────────────
+  useEffect(() => {
+    function onMessage(event: MessageEvent) {
+      if (event.data?.type === 'daneel' && event.data?.action) {
+        callDaneel(event.data.action as string);
+      }
+    }
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ─── Also expose daneelSend for any direct callers ────────────────────────
+  useEffect(() => {
+    (window as unknown as Record<string, unknown>).daneelSend = (action: string) => callDaneel(action);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ─── Call Daneel API ──────────────────────────────────────────────────────
+  async function callDaneel(action: string) {
+    if (isFetching.current) return;
+    isFetching.current = true;
+    setIsLoading(true);
+
+    const ctx = buildVisitorContext(
+      visitNumber.current,
+      action === 'entered' ? null : action,
+      Math.floor((Date.now() - startTime.current) / 1000),
+    );
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitorContext: ctx, action, userId: getUserId() }),
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json() as DaneelResponse;
+
+      if (data.html && !data.silence) {
+        setHtml(data.html);
+        visitNumber.current += 1;
+      }
+    } catch (e) {
+      console.error('[DaneelCanvas]', e);
+    } finally {
+      setIsLoading(false);
+      isFetching.current = false;
+    }
+  }
+
+  // ─── Boot ─────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (hasBooted.current) return;
+    hasBooted.current = true;
+    callDaneel('entered');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ─── Render ───────────────────────────────────────────────────────────────
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#0F1923', overflow: 'hidden' }}>
+
+      {/* Loading — subtle teal pulse */}
+      {isLoading && !html && (
+        <div style={{
+          position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: '#0F1923',
+        }}>
+          <div style={{
+            width: 6, height: 6, borderRadius: '50%', background: '#12B5C8',
+            boxShadow: '0 0 30px #12B5C8, 0 0 80px #0A7E8C',
+            animation: 'pulse 1.8s ease-in-out infinite',
+          }} />
+          <style>{`@keyframes pulse{0%,100%{opacity:0.2;transform:scale(1)}50%{opacity:1;transform:scale(3)}}`}</style>
+        </div>
+      )}
+
+      {/* Loading overlay while switching experiences */}
+      {isLoading && html && (
+        <div style={{
+          position: 'absolute', inset: 0, background: 'rgba(15,25,35,0.7)',
+          zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backdropFilter: 'blur(4px)',
+        }}>
+          <div style={{
+            width: 4, height: 4, borderRadius: '50%', background: '#12B5C8',
+            animation: 'pulse 1.2s ease-in-out infinite',
+          }} />
+        </div>
+      )}
+
+      {/* Daneel's generated experience in iframe */}
+      {html && (
+        <iframe
+          key={html.slice(0, 50)}
+          srcDoc={html}
+          style={{
+            position: 'absolute', inset: 0, width: '100%', height: '100%',
+            border: 'none', background: 'transparent',
+            opacity: isLoading ? 0.3 : 1,
+            transition: 'opacity 0.5s ease',
+          }}
+          sandbox="allow-scripts allow-same-origin"
+          title="Daneel"
+        />
+      )}
+    </div>
+  );
+}

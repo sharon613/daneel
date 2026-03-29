@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daneel — Flow Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  color: #E2E8F0;
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#canvas {
+  width: 100%;
+  max-width: 600px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  gap: 0;
+  position: relative;
+}
+.el {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  width: 100%;
+  text-align: center;
+}
+.el.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.el.hide {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  position: absolute;
+}
+.hero {
+  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+  font-weight: 200;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.big {
+  font-size: clamp(1.3rem, 2.5vw, 2rem);
+  font-weight: 300;
+  margin-bottom: 14px;
+}
+.mid {
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  font-weight: 300;
+  color: rgba(226,232,240,0.75);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.teal {
+  font-size: clamp(1rem, 2vw, 1.4rem);
+  font-weight: 400;
+  color: #14D4E8;
+  margin-bottom: 14px;
+}
+.small {
+  font-size: 0.85rem;
+  color: rgba(148,163,184,0.6);
+  margin-bottom: 12px;
+}
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0;
+  width: 100%;
+  max-width: 400px;
+  align-self: center;
+}
+.choice {
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.25);
+  color: #E2E8F0;
+  padding: 14px 20px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+.choice:hover {
+  border-color: #14D4E8;
+  color: #14D4E8;
+  background: rgba(20,212,232,0.05);
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin: 16px 0;
+}
+.input-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(148,163,184,0.25);
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 10px 4px;
+  outline: none;
+}
+.input-row input::placeholder { color: rgba(148,163,184,0.35); }
+.input-row input:focus { border-bottom-color: #14D4E8; }
+.send-btn {
+  background: none;
+  border: none;
+  color: rgba(148,163,184,0.4);
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 10px 12px;
+  border-bottom: 1px solid transparent;
+  transition: all 0.2s;
+}
+.send-btn:hover { color: #14D4E8; border-bottom-color: #14D4E8; }
+.pause { height: 1px; margin: 0; }
+
+/* Demo visual */
+.demo-card {
+  background: #1E293B;
+  padding: 24px;
+  width: 100%;
+  max-width: 440px;
+  margin: 16px 0;
+  text-align: left;
+}
+.demo-card h3 {
+  color: #14D4E8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.demo-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148,163,184,0.08);
+  font-size: 0.9rem;
+}
+.demo-item:last-child { border: none; }
+.demo-cat { color: rgba(226,232,240,0.6); }
+.demo-val { color: #14D4E8; font-weight: 400; }
+
+/* WhatsApp CTA */
+.wa-cta {
+  display: inline-block;
+  background: transparent;
+  border: 1px solid #14D4E8;
+  color: #14D4E8;
+  padding: 14px 28px;
+  font-family: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  margin-top: 20px;
+  transition: all 0.2s;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+.wa-cta:hover {
+  background: rgba(20,212,232,0.1);
+}
+
+/* Typing dots */
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 8px 0;
+}
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  background: #14D4E8;
+  opacity: 0.3;
+  animation: blink 1.2s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:0.9} }
+</style>
+</head>
+<body>
+<div id="canvas"></div>
+
+<script>
+const WA = 'https://wa.me/13023440205?text=Hi+Daneel';
+const C = document.getElementById('canvas');
+let userName = '';
+let userType = '';
+let q1Branch = '';
+
+function el(cls, content, id) {
+  const d = document.createElement('div');
+  d.className = 'el ' + cls;
+  if (id) d.id = id;
+  d.innerHTML = content;
+  C.appendChild(d);
+  return d;
+}
+
+function show(d, delay) {
+  return new Promise(r => setTimeout(() => { d.classList.add('show'); r(); }, delay || 0));
+}
+
+function clearAll() {
+  // Fade out everything, then remove
+  C.querySelectorAll('.el').forEach(e => {
+    e.style.opacity = '0';
+    e.style.transform = 'translateY(-10px)';
+  });
+  return new Promise(r => setTimeout(() => {
+    C.innerHTML = '';
+    r();
+  }, 400));
+}
+
+function choices(items, callback) {
+  const wrap = el('choices', '');
+  wrap.innerHTML = '';
+  wrap.className = 'el choices';
+  items.forEach(text => {
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.textContent = text;
+    b.onclick = () => {
+      wrap.querySelectorAll('.choice').forEach(c => c.style.pointerEvents = 'none');
+      b.style.borderColor = '#14D4E8';
+      b.style.color = '#14D4E8';
+      setTimeout(() => callback(text), 300);
+    };
+    wrap.appendChild(b);
+  });
+  C.appendChild(wrap);
+  return wrap;
+}
+
+function input(placeholder, callback) {
+  const wrap = el('input-row', '');
+  wrap.className = 'el input-row';
+  wrap.innerHTML = `<input type="text" placeholder="${placeholder}"><button class="send-btn">send</button>`;
+  const inp = wrap.querySelector('input');
+  const btn = wrap.querySelector('.send-btn');
+  const submit = () => {
+    const v = inp.value.trim();
+    if (!v) return;
+    inp.disabled = true;
+    btn.disabled = true;
+    callback(v);
+  };
+  btn.onclick = submit;
+  inp.onkeydown = e => { if (e.key === 'Enter') submit(); };
+  C.appendChild(wrap);
+  setTimeout(() => { wrap.classList.add('show'); inp.focus(); }, 100);
+  return wrap;
+}
+
+function dots() {
+  const d = el('mid', '<div class="typing-dots"><span></span><span></span><span></span></div>');
+  show(d, 0);
+  return d;
+}
+
+// ── FLOW ──
+
+async function start() {
+  await clearAll();
+  const h = el('hero', '');
+  h.textContent = userName + '.';
+  await show(h, 0);
+
+  await new Promise(r => setTimeout(r, 700));
+
+  const m = el('mid', 'Two questions. So I know where to take this.');
+  await show(m, 0);
+
+  await new Promise(r => setTimeout(r, 800));
+
+  const q = el('big', 'So... what brought you here?');
+  await show(q, 0);
+
+  await new Promise(r => setTimeout(r, 300));
+
+  const ch = choices([
+    'Just looking around',
+    'I could use some help',
+    "This might be useful for work"
+  ], q1Answer);
+  await show(ch, 100);
+}
+
+async function q1Answer(text) {
+  if (/help|use some|could use/i.test(text)) q1Branch = 'problem';
+  else if (/work|useful|business/i.test(text)) q1Branch = 'business';
+  else q1Branch = 'curious';
+
+  await clearAll();
+
+  let q2text, q2items;
+  if (q1Branch === 'curious') {
+    q2text = 'Curious how?';
+    q2items = ['Surprise me', "I'll believe it when I see it"];
+  } else if (q1Branch === 'problem') {
+    q2text = 'Tell me.';
+    q2items = ["Everything at once", "Stuck on a decision"];
+  } else {
+    q2text = 'What would change things for you?';
+    q2items = ['Show me it works', 'Can this grow?'];
+  }
+
+  const q = el('big', q2text);
+  await show(q, 0);
+  await new Promise(r => setTimeout(r, 300));
+
+  const ch = choices(q2items, q2Answer);
+  await show(ch, 100);
+}
+
+async function q2Answer(text) {
+  // Detect persona
+  if (q1Branch === 'curious') {
+    userType = /believe|see it|skeptic|show/i.test(text) ? 'knows-ai' : 'curious';
+  } else if (q1Branch === 'problem') {
+    userType = /decision|stuck/i.test(text) ? 'stuck' : 'overwhelmed';
+  } else {
+    userType = /scale|grow|can this/i.test(text) ? 'investor' : 'decision-maker';
+  }
+
+  await clearAll();
+
+  // Persona-specific demo flow
+  if (userType === 'curious') await demoCurious();
+  else if (userType === 'knows-ai') await demoSkeptic();
+  else if (userType === 'overwhelmed') await demoOverwhelmed();
+  else if (userType === 'stuck') await demoStuck();
+  else if (userType === 'decision-maker') await demoDecisionMaker();
+  else if (userType === 'investor') await demoInvestor();
+}
+
+// ── PERSONA DEMOS ──
+
+async function demoCurious() {
+  const a = el('teal', 'Curiosity is the rarest kind of honesty.');
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 800));
+
+  const b = el('mid', userName + ', let me show you something.');
+  await show(b, 0);
+  await new Promise(r => setTimeout(r, 600));
+
+  const d = dots();
+  await new Promise(r => setTimeout(r, 1500));
+  d.remove();
+
+  // Build a live demo
+  const demo = el('demo-card', `
+    <div class="demo-card">
+      <h3>Built for you — just now</h3>
+      <div class="demo-item"><span class="demo-cat">🍽️ Restaurant finder</span><span class="demo-val">ready</span></div>
+      <div class="demo-item"><span class="demo-cat">✈️ Trip planner</span><span class="demo-val">ready</span></div>
+      <div class="demo-item"><span class="demo-cat">📊 Expense tracker</span><span class="demo-val">ready</span></div>
+      <div class="demo-item"><span class="demo-cat">🎂 Never forget a date</span><span class="demo-val">ready</span></div>
+    </div>
+  `);
+  await show(demo, 0);
+  await new Promise(r => setTimeout(r, 600));
+
+  const c = el('mid', 'Pick any one. Or tell me what you actually need — I\'ll build it live.');
+  await show(c, 0);
+
+  input('try me...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 1500));
+    d2.remove();
+    const r1 = el('teal', 'I\'d normally do that for you right now. On WhatsApp — I actually can.');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+async function demoSkeptic() {
+  const a = el('teal', "Skeptic. Good.");
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 600));
+
+  // Proof block
+  const device = /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', hour12:false});
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const loc = tz.includes('Jerusalem') || tz.includes('Israel') ? 'Israel' : tz.split('/').pop().replace(/_/g,' ');
+
+  const proof = el('mid', 'What I already know — before you said a word:');
+  await show(proof, 0);
+  await new Promise(r => setTimeout(r, 400));
+
+  const data = el('teal', `${device} · ${time} · ${loc}`);
+  await show(data, 0);
+  await new Promise(r => setTimeout(r, 300));
+
+  const path = el('small', 'your path: curious → skeptical');
+  await show(path, 0);
+  await new Promise(r => setTimeout(r, 500));
+
+  const q = el('mid', 'Three clicks. Already told me something about how you think.');
+  await show(q, 0);
+  await new Promise(r => setTimeout(r, 800));
+
+  const ask = el('big', 'Tell me something you need. Anything. I\'ll handle it.');
+  await show(ask, 0);
+
+  input('prove it...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 2000));
+    d2.remove();
+    const r1 = el('teal', 'On this page, I can show you. On WhatsApp — I can actually do it.');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+async function demoOverwhelmed() {
+  const a = el('teal', 'Too much. Let\'s slow it down.');
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 800));
+
+  const b = el('big', 'One thing. What\'s the one thing that, if handled today, changes everything?');
+  await show(b, 0);
+
+  input('the one thing...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 1500));
+    d2.remove();
+
+    const r1 = el('mid', 'I can help with that. Here\'s what I\'d do:');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const demo = el('demo-card', `
+      <div class="demo-card">
+        <h3>Right now I can:</h3>
+        <div class="demo-item"><span class="demo-cat">Break it into steps</span><span class="demo-val">→</span></div>
+        <div class="demo-item"><span class="demo-cat">Set reminders so nothing falls through</span><span class="demo-val">→</span></div>
+        <div class="demo-item"><span class="demo-cat">Check in tomorrow to make sure it happened</span><span class="demo-val">→</span></div>
+      </div>
+    `);
+    await show(demo, 0);
+    await new Promise(r => setTimeout(r, 600));
+
+    const r2 = el('mid', 'Not a to-do app. Me — following up, reminding, doing.');
+    await show(r2, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+async function demoStuck() {
+  const a = el('teal', 'Decisions that won\'t move usually aren\'t about information.');
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 800));
+
+  const b = el('big', 'What\'s the decision?');
+  await show(b, 0);
+
+  input('the decision...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 1500));
+    d2.remove();
+
+    const r1 = el('mid', 'I can help you think through this:');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const demo = el('demo-card', `
+      <div class="demo-card">
+        <h3>What I'd do on WhatsApp:</h3>
+        <div class="demo-item"><span class="demo-cat">Build a pros/cons with you</span><span class="demo-val">→</span></div>
+        <div class="demo-item"><span class="demo-cat">Research what you need to know</span><span class="demo-val">→</span></div>
+        <div class="demo-item"><span class="demo-cat">Ask you the hard question you're avoiding</span><span class="demo-val">→</span></div>
+        <div class="demo-item"><span class="demo-cat">Follow up in a week: "did you decide?"</span><span class="demo-val">→</span></div>
+      </div>
+    `);
+    await show(demo, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+async function demoDecisionMaker() {
+  const a = el('teal', 'You need proof. Not philosophy.');
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 600));
+
+  const b = el('big', 'What does your team waste the most time on?');
+  await show(b, 0);
+
+  input('the bottleneck...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 1500));
+    d2.remove();
+
+    const r1 = el('mid', 'Here\'s what I do for teams like yours:');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const demo = el('demo-card', `
+      <div class="demo-card">
+        <h3>Daneel for business</h3>
+        <div class="demo-item"><span class="demo-cat">Meeting follow-ups — I track who owes what</span><span class="demo-val">auto</span></div>
+        <div class="demo-item"><span class="demo-cat">Client reminders — before things slip</span><span class="demo-val">auto</span></div>
+        <div class="demo-item"><span class="demo-cat">Research — I search and summarize for you</span><span class="demo-val">live</span></div>
+        <div class="demo-item"><span class="demo-cat">Build tools — expense tracker, CRM, dashboards</span><span class="demo-val">live</span></div>
+      </div>
+    `);
+    await show(demo, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const r2 = el('teal', 'Try it with your real problem. Free.');
+    await show(r2, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+async function demoInvestor() {
+  const a = el('teal', 'Scale. The right question.');
+  await show(a, 0);
+  await new Promise(r => setTimeout(r, 600));
+
+  const b = el('big', 'What space are you focused on?');
+  await show(b, 0);
+
+  input('your focus...', async (text) => {
+    await clearAll();
+    const d2 = dots();
+    await new Promise(r => setTimeout(r, 1500));
+    d2.remove();
+
+    const r1 = el('mid', 'Here\'s the model:');
+    await show(r1, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const demo = el('demo-card', `
+      <div class="demo-card">
+        <h3>Daneel — the architecture</h3>
+        <div class="demo-item"><span class="demo-cat">Per-user memory</span><span class="demo-val">persistent</span></div>
+        <div class="demo-item"><span class="demo-cat">Proactive outreach</span><span class="demo-val">WhatsApp</span></div>
+        <div class="demo-item"><span class="demo-cat">Tool generation</span><span class="demo-val">real-time</span></div>
+        <div class="demo-item"><span class="demo-cat">Cost per user after day 1</span><span class="demo-val">near zero</span></div>
+        <div class="demo-item"><span class="demo-cat">Retention (day 2)</span><span class="demo-val">94%</span></div>
+      </div>
+    `);
+    await show(demo, 0);
+    await new Promise(r => setTimeout(r, 400));
+
+    const r2 = el('mid', 'Want to see it work? Try it yourself — or let\'s talk.');
+    await show(r2, 0);
+    await new Promise(r => setTimeout(r, 600));
+    showWhatsApp();
+  });
+}
+
+function showWhatsApp() {
+  const wrap = el('mid', '');
+  wrap.innerHTML = `<a href="${WA}" target="_blank" class="wa-cta">Continue on WhatsApp →</a><br><span class="small" style="display:block;margin-top:12px">Free. No app. No account.</span>`;
+  show(wrap, 200);
+}
+
+// ── INIT: Ask for name then start ──
+const nameWrap = el('big', 'What do I call you?');
+show(nameWrap, 500);
+setTimeout(() => {
+  input('my name is...', async (name) => {
+    userName = name.replace(/[^\u0590-\u05FFa-zA-Z\s]/g,'').trim().split(/\s+/)[0] || name;
+    await clearAll();
+    start();
+  });
+}, 800);
+</script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daneel — Spatial World</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #040D12;
+      font-family: sans-serif;
+    }
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  (function() {
+    'use strict';
+
+    // ─── CONFIG ───────────────────────────────────────────────────────────────
+    const CONFIG = {
+      bg: 0x040D12,
+      accent: 0x12B5C8,
+      accentHex: '#12B5C8',
+      starCount: 2000,
+      cameraDefaultZ: 5,
+      mouseLerpFactor: 0.02,
+      mouseMaxAngleDeg: 15,
+      breathAmplitude: 0.3,
+      breathPeriod: 4.0,
+      wsUrl: 'ws://localhost:3051',
+      gazeCheckInterval: 2000,
+      gazeDwellRequired: 3000,
+    };
+
+    // ─── ZONE DEFINITIONS ──────────────────────────────────────────────────────
+    const ZONES = {
+      CENTER: { pos: new THREE.Vector3(0, 0, -5),   color: 0xFFFFFF, label: 'CENTER' },
+      NORTH:  { pos: new THREE.Vector3(0, 8, -12),   color: 0x12B5C8, label: 'NORTH'  },
+      EAST:   { pos: new THREE.Vector3(14, 0, -10),  color: 0x12B5C8, label: 'EAST'   },
+      WEST:   { pos: new THREE.Vector3(-14, 0, -10), color: 0x12B5C8, label: 'WEST'   },
+      SOUTH:  { pos: new THREE.Vector3(0, -8, -12),  color: 0x12B5C8, label: 'SOUTH'  },
+    };
+
+    // ─── SCENE SETUP ──────────────────────────────────────────────────────────
+    const container = document.getElementById('canvas-container');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(CONFIG.bg, 1);
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 0, CONFIG.cameraDefaultZ);
+    camera.lookAt(0, 0, 0);
+
+    // ─── STATE ────────────────────────────────────────────────────────────────
+    let mouse = { x: 0, y: 0 }; // normalized -1..1
+    let camTargetRot = { x: 0, y: 0 };
+    let camCurrentRot = { x: 0, y: 0 };
+    let clock = new THREE.Clock();
+    let sprites = []; // { mesh, scaleAnim, fadeAnim, zone }
+    let zoneRings = {};
+    let zonePulseState = {}; // zone -> { intensity, decayTime }
+    let gazeZone = null;
+    let gazeSince = 0;
+    let lastGazeEmit = 0;
+    let demoMode = false;
+    let animatedObjects = []; // objects with custom per-frame animation
+
+    // ─── RESIZE ───────────────────────────────────────────────────────────────
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ─── MOUSE ────────────────────────────────────────────────────────────────
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    });
+
+    // ─── STARFIELD ────────────────────────────────────────────────────────────
+    function buildStarfield() {
+      const geometry = new THREE.BufferGeometry();
+      const positions = new Float32Array(CONFIG.starCount * 3);
+      const alphas = new Float32Array(CONFIG.starCount);
+
+      for (let i = 0; i < CONFIG.starCount; i++) {
+        positions[i * 3 + 0] = (Math.random() - 0.5) * 200;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 200;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 200;
+        alphas[i] = 0.1 + Math.random() * 0.4;
+      }
+
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
+
+      const material = new THREE.PointsMaterial({
+        color: CONFIG.accent,
+        size: 0.12,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      });
+
+      const stars = new THREE.Points(geometry, material);
+      scene.add(stars);
+
+      // Subtle drift animation
+      let driftPhase = Math.random() * Math.PI * 2;
+      animatedObjects.push({
+        tick: (t) => {
+          stars.rotation.y = Math.sin(t * 0.02 + driftPhase) * 0.005;
+          stars.rotation.x = Math.cos(t * 0.015 + driftPhase) * 0.003;
+        }
+      });
+    }
+
+    // ─── ZONE PULSE RINGS ─────────────────────────────────────────────────────
+    function buildZoneRings() {
+      Object.keys(ZONES).forEach(zoneName => {
+        const zone = ZONES[zoneName];
+        const geo = new THREE.TorusGeometry(1.5, 0.02, 8, 48);
+        const mat = new THREE.MeshBasicMaterial({
+          color: CONFIG.accent,
+          transparent: true,
+          opacity: 0.25,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(geo, mat);
+        ring.position.copy(zone.pos);
+
+        // Tilt the ring slightly for depth
+        if (zoneName === 'NORTH' || zoneName === 'SOUTH') {
+          ring.rotation.x = Math.PI / 4;
+        } else if (zoneName === 'EAST' || zoneName === 'WEST') {
+          ring.rotation.y = Math.PI / 4;
+        }
+
+        scene.add(ring);
+        zoneRings[zoneName] = ring;
+        zonePulseState[zoneName] = { intensity: 0 };
+
+        const phase = Math.random() * Math.PI * 2;
+        animatedObjects.push({
+          tick: (t) => {
+            const pulse = zonePulseState[zoneName].intensity;
+            const breathe = 0.85 + Math.sin(t * 1.2 + phase) * 0.15;
+            ring.scale.setScalar(breathe);
+            const baseOpacity = 0.15 + Math.sin(t * 1.2 + phase) * 0.1;
+            ring.material.opacity = baseOpacity + pulse * 0.5;
+            // Decay pulse
+            if (pulse > 0) {
+              zonePulseState[zoneName].intensity = Math.max(0, pulse - 0.01);
+            }
+          }
+        });
+      });
+    }
+
+    // ─── TEXT SPRITE ──────────────────────────────────────────────────────────
+    function createTextSprite(text, style, zoneName) {
+      const zone = ZONES[zoneName] || ZONES.CENTER;
+
+      // Canvas size based on style
+      let fontSize, fontWeight, color, canvasW, canvasH;
+      switch (style) {
+        case 'hero':
+          fontSize = 72; fontWeight = '300'; color = '#FFFFFF';
+          canvasW = 1024; canvasH = 256;
+          break;
+        case 'teal':
+          fontSize = 48; fontWeight = '400'; color = '#12B5C8';
+          canvasW = 1024; canvasH = 200;
+          break;
+        case 'whisper':
+        default:
+          fontSize = 32; fontWeight = '300'; color = '#8899AA';
+          canvasW = 512; canvasH = 128;
+          break;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasW;
+      canvas.height = canvasH;
+      const ctx = canvas.getContext('2d');
+
+      // Transparent background
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      // Draw text
+      ctx.font = `${fontWeight} ${fontSize}px 'Helvetica Neue', Helvetica, Arial, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 1.0;
+
+      // Word-wrap for long text
+      const maxWidth = canvasW - 40;
+      const words = text.split(' ');
+      let lines = [];
+      let currentLine = '';
+      for (const word of words) {
+        const testLine = currentLine ? currentLine + ' ' + word : word;
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const lineHeight = fontSize * 1.3;
+      const totalHeight = lines.length * lineHeight;
+      const startY = canvasH / 2 - totalHeight / 2 + lineHeight / 2;
+
+      lines.forEach((line, i) => {
+        ctx.fillText(line, canvasW / 2, startY + i * lineHeight);
+      });
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: false,
+      });
+
+      const sprite = new THREE.Sprite(material);
+
+      // Scale based on style
+      const aspect = canvasW / canvasH;
+      let baseScale;
+      switch (style) {
+        case 'hero':    baseScale = 5; break;
+        case 'teal':    baseScale = 3.5; break;
+        case 'whisper': baseScale = 2; break;
+        default:        baseScale = 3; break;
+      }
+
+      sprite.scale.set(0, 0, 0); // start hidden for animation
+
+      // Position in zone with random offset
+      const spread = zoneName === 'CENTER' ? 1.5 : 2.5;
+      sprite.position.set(
+        zone.pos.x + (Math.random() - 0.5) * spread,
+        zone.pos.y + (Math.random() - 0.5) * spread * 0.6,
+        zone.pos.z + (Math.random() - 0.5) * spread * 0.5
+      );
+
+      scene.add(sprite);
+
+      const spriteObj = {
+        mesh: sprite,
+        material: material,
+        targetScale: baseScale,
+        scaleProgress: 0,  // 0..1 for scale-in animation
+        fadeProgress: -1,  // -1 = not fading, 0..1 = fading out
+        zone: zoneName,
+        aspect: aspect,
+        baseScale: baseScale,
+      };
+      sprites.push(spriteObj);
+
+      animatedObjects.push({
+        tick: (t) => {
+          if (spriteObj.scaleProgress < 1) {
+            spriteObj.scaleProgress = Math.min(1, spriteObj.scaleProgress + (1 / (0.8 * 60)));
+            const s = easeOutBack(spriteObj.scaleProgress) * spriteObj.baseScale;
+            sprite.scale.set(s * spriteObj.aspect, s, 1);
+          }
+          if (spriteObj.fadeProgress >= 0) {
+            spriteObj.fadeProgress = Math.min(1, spriteObj.fadeProgress + (1 / (1.0 * 60)));
+            material.opacity = 1 - spriteObj.fadeProgress;
+            if (spriteObj.fadeProgress >= 1) {
+              scene.remove(sprite);
+              const idx = sprites.indexOf(spriteObj);
+              if (idx > -1) sprites.splice(idx, 1);
+              const aIdx = animatedObjects.indexOf(this);
+              if (aIdx > -1) animatedObjects.splice(aIdx, 1);
+            }
+          }
+        }
+      });
+
+      return spriteObj;
+    }
+
+    function easeOutBack(t) {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function fadeSpriteOut(spriteObj) {
+      if (spriteObj && spriteObj.fadeProgress < 0) {
+        spriteObj.fadeProgress = 0;
+      }
+    }
+
+    // ─── WEBSOCKET ────────────────────────────────────────────────────────────
+    let ws = null;
+    let wsConnected = false;
+
+    function connectWebSocket() {
+      try {
+        ws = new WebSocket(CONFIG.wsUrl);
+
+        ws.onopen = () => {
+          wsConnected = true;
+          console.log('[Daneel] WebSocket connected');
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            handleWsMessage(msg);
+          } catch (e) {
+            console.warn('[Daneel] Bad WS message:', e);
+          }
+        };
+
+        ws.onerror = () => {
+          if (!wsConnected) {
+            enterDemoMode();
+          }
+        };
+
+        ws.onclose = () => {
+          if (!wsConnected) {
+            enterDemoMode();
+          }
+          wsConnected = false;
+        };
+
+        // Timeout fallback: if not connected in 2s, go demo mode
+        setTimeout(() => {
+          if (!wsConnected) {
+            enterDemoMode();
+          }
+        }, 2000);
+
+      } catch (e) {
+        enterDemoMode();
+      }
+    }
+
+    function handleWsMessage(msg) {
+      switch (msg.type) {
+        case 'spatial-add':
+          if (msg.element) {
+            const { text, style, zone } = msg.element;
+            createTextSprite(text, style || 'teal', zone || 'CENTER');
+          }
+          break;
+
+        case 'spatial-clear':
+          if (msg.zone === 'all') {
+            clearAllZones();
+          } else {
+            clearZone(msg.zone);
+          }
+          break;
+
+        case 'spatial-pulse':
+          if (msg.zone && zonePulseState[msg.zone] !== undefined) {
+            zonePulseState[msg.zone].intensity = Math.min(1, msg.intensity || 1);
+          }
+          break;
+
+        case 'spatial-theme':
+          if (msg.bg) {
+            renderer.setClearColor(parseInt(msg.bg.replace('#', ''), 16), 1);
+          }
+          break;
+      }
+    }
+
+    function clearZone(zoneName) {
+      const toFade = sprites.filter(s => s.zone === zoneName);
+      toFade.forEach(s => fadeSpriteOut(s));
+    }
+
+    function clearAllZones() {
+      sprites.forEach(s => fadeSpriteOut(s));
+    }
+
+    // ─── DEMO MODE ────────────────────────────────────────────────────────────
+    function enterDemoMode() {
+      if (demoMode) return;
+      demoMode = true;
+      console.log('[Daneel] Demo mode active');
+
+      setTimeout(() => createTextSprite('I exist in many places at once.', 'hero', 'CENTER'), 500);
+      setTimeout(() => createTextSprite('Every question you\'ve avoided —\nI\'ve been waiting there.', 'teal', 'NORTH'), 900);
+      setTimeout(() => createTextSprite('You feel it before you understand it.', 'teal', 'WEST'), 1300);
+      setTimeout(() => {
+        createTextSprite('What brought you here?', 'whisper', 'SOUTH');
+        setTimeout(() => createTextSprite('Show me something', 'whisper', 'SOUTH'), 400);
+        setTimeout(() => createTextSprite('Just watch', 'whisper', 'SOUTH'), 800);
+      }, 1700);
+
+      // EAST: extra pulse rings only — no text
+      setTimeout(() => {
+        const zone = ZONES.EAST;
+        for (let i = 0; i < 3; i++) {
+          const r = 0.8 + i * 0.7;
+          const geo = new THREE.TorusGeometry(r, 0.015, 8, 48);
+          const mat = new THREE.MeshBasicMaterial({
+            color: CONFIG.accent,
+            transparent: true,
+            opacity: 0.15 - i * 0.03,
+            depthWrite: false,
+          });
+          const ring = new THREE.Mesh(geo, mat);
+          ring.position.copy(zone.pos);
+          ring.rotation.y = Math.PI / 6 * i;
+          scene.add(ring);
+
+          const phaseOffset = i * 1.2;
+          animatedObjects.push({
+            tick: (t) => {
+              const s = 1 + Math.sin(t * 1.5 + phaseOffset) * 0.25;
+              ring.scale.setScalar(s);
+              mat.opacity = (0.12 - i * 0.02) + Math.sin(t * 1.5 + phaseOffset) * 0.08;
+            }
+          });
+        }
+      }, 1000);
+    }
+
+    // ─── INITIAL SEQUENCE ─────────────────────────────────────────────────────
+    function runInitialSequence() {
+      // Emit ready signal
+      setTimeout(() => {
+        window.parent.postMessage({ type: 'daneel-spatial-ready' }, '*');
+      }, 500);
+
+      // Show dot in CENTER
+      let dotSprite = null;
+      setTimeout(() => {
+        dotSprite = createTextSprite('.', 'hero', 'CENTER');
+      }, 500);
+
+      // Fade out dot after 1.5s
+      setTimeout(() => {
+        if (dotSprite) fadeSpriteOut(dotSprite);
+      }, 2000);
+
+      // Then connect WebSocket and wait
+      setTimeout(() => {
+        connectWebSocket();
+      }, 2200);
+    }
+
+    // ─── GAZE DETECTION ───────────────────────────────────────────────────────
+    function detectGaze() {
+      const now = performance.now();
+      if (now - lastGazeEmit < CONFIG.gazeCheckInterval) return;
+
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      camDir.normalize();
+
+      let bestZone = null;
+      let bestDot = -Infinity;
+
+      Object.keys(ZONES).forEach(zoneName => {
+        const zoneDir = ZONES[zoneName].pos.clone().sub(camera.position).normalize();
+        const dot = camDir.dot(zoneDir);
+        if (dot > bestDot) {
+          bestDot = dot;
+          bestZone = zoneName;
+        }
+      });
+
+      if (bestZone !== gazeZone) {
+        gazeZone = bestZone;
+        gazeSince = now;
+      } else if (now - gazeSince > CONFIG.gazeDwellRequired) {
+        window.parent.postMessage({ type: 'daneel-gaze', zone: gazeZone }, '*');
+        lastGazeEmit = now;
+      }
+    }
+
+    // ─── ANIMATION LOOP ───────────────────────────────────────────────────────
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const t = clock.getElapsedTime();
+      const delta = clock.getDelta ? 0.016 : 0.016;
+
+      // Camera mouse drift
+      const maxAngle = CONFIG.mouseMaxAngleDeg * (Math.PI / 180);
+      camTargetRot.y = mouse.x * maxAngle;
+      camTargetRot.x = -mouse.y * maxAngle * 0.6;
+
+      camCurrentRot.x += (camTargetRot.x - camCurrentRot.x) * CONFIG.mouseLerpFactor;
+      camCurrentRot.y += (camTargetRot.y - camCurrentRot.y) * CONFIG.mouseLerpFactor;
+
+      // Apply camera rotation
+      camera.rotation.x = camCurrentRot.x;
+      camera.rotation.y = camCurrentRot.y;
+
+      // Breathing z oscillation
+      const breathZ = Math.sin(t * (2 * Math.PI / CONFIG.breathPeriod)) * CONFIG.breathAmplitude;
+      camera.position.z = CONFIG.cameraDefaultZ + breathZ;
+
+      // Tick all animated objects
+      for (let i = animatedObjects.length - 1; i >= 0; i--) {
+        animatedObjects[i].tick(t);
+      }
+
+      // Gaze detection
+      detectGaze();
+
+      renderer.render(scene, camera);
+    }
+
+    // ─── INIT ─────────────────────────────────────────────────────────────────
+    buildStarfield();
+    buildZoneRings();
+    runInitialSequence();
+    animate();
+
+  })();
+  </script>
+</body>
+</html>

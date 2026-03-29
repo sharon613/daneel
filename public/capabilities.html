@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daneel — יכולות</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --accent: #12B5C8;
+      --accent-dim: rgba(18, 181, 200, 0.15);
+      --accent-glow: rgba(18, 181, 200, 0.4);
+      --bg: #040D12;
+      --surface: #0A1628;
+      --text: #E8F4F8;
+      --text-dim: rgba(232, 244, 248, 0.55);
+      --modal-bg: rgba(4, 13, 18, 0.97);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      user-select: none;
+    }
+
+    /* ─── STAR CANVAS ─────────────────────────────────── */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── SVG CONNECTOR LINES ─────────────────────────── */
+    #connections {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.04;
+    }
+
+    /* ─── MAIN SCENE ──────────────────────────────────── */
+    #scene {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+    }
+
+    /* ─── BACK LINK ───────────────────────────────────── */
+    #back-link {
+      position: fixed;
+      top: 28px;
+      left: 32px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      transition: color 0.25s;
+    }
+    #back-link:hover { color: var(--accent); }
+    #back-link::before {
+      content: '←';
+      font-size: 16px;
+    }
+
+    /* ─── PAGE TITLE ──────────────────────────────────── */
+    #page-title {
+      position: fixed;
+      top: 28px;
+      right: 32px;
+      z-index: 100;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.7;
+    }
+
+    /* ─── ORB ─────────────────────────────────────────── */
+    .orb {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition:
+        width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.35s ease;
+      will-change: width, height, box-shadow;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 14px;
+      text-align: center;
+      overflow: hidden;
+
+      /* Visual */
+      background: radial-gradient(circle at 40% 35%, rgba(18,181,200,0.22) 0%, rgba(10,22,40,0.9) 70%);
+      border: 1px solid rgba(18, 181, 200, 0.35);
+      box-shadow:
+        0 0 18px rgba(18,181,200,0.18),
+        0 0 50px rgba(18,181,200,0.07),
+        inset 0 0 20px rgba(18,181,200,0.05);
+    }
+
+    .orb:hover {
+      width: 190px;
+      height: 190px;
+      box-shadow:
+        0 0 40px rgba(18,181,200,0.45),
+        0 0 80px rgba(18,181,200,0.18),
+        inset 0 0 30px rgba(18,181,200,0.12);
+      border-color: rgba(18,181,200,0.75);
+      z-index: 10;
+    }
+
+    .orb-icon {
+      font-size: 28px;
+      line-height: 1;
+      color: var(--accent);
+      transition: font-size 0.3s ease;
+      text-shadow: 0 0 12px rgba(18,181,200,0.8);
+    }
+    .orb:hover .orb-icon { font-size: 22px; }
+
+    .orb-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.02em;
+      transition: font-size 0.3s ease;
+      white-space: nowrap;
+    }
+    .orb:hover .orb-label { font-size: 14px; }
+
+    .orb-desc {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-dim);
+      line-height: 1.5;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease 0.05s;
+      text-align: center;
+      padding: 0 4px;
+    }
+    .orb:hover .orb-desc {
+      max-height: 60px;
+      opacity: 1;
+    }
+
+    /* ─── FLOAT ANIMATIONS ────────────────────────────── */
+    @keyframes float1 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -14px; }
+    }
+    @keyframes float2 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -10px; }
+    }
+    @keyframes float3 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -18px; }
+    }
+    @keyframes float4 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -8px; }
+    }
+    @keyframes float5 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -16px; }
+    }
+    @keyframes float6 {
+      0%,100% { margin-top: 0px; }
+      50% { margin-top: -12px; }
+    }
+
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 18px rgba(18,181,200,0.18), 0 0 50px rgba(18,181,200,0.07), inset 0 0 20px rgba(18,181,200,0.05); }
+      50% { box-shadow: 0 0 28px rgba(18,181,200,0.32), 0 0 70px rgba(18,181,200,0.12), inset 0 0 28px rgba(18,181,200,0.10); }
+    }
+
+    #orb-0 { animation: float1 6.2s ease-in-out infinite, pulse-glow 4s ease-in-out infinite; }
+    #orb-1 { animation: float2 7.8s ease-in-out infinite, pulse-glow 5.5s ease-in-out infinite; }
+    #orb-2 { animation: float3 5.5s ease-in-out infinite, pulse-glow 3.8s ease-in-out infinite; }
+    #orb-3 { animation: float4 8.4s ease-in-out infinite, pulse-glow 6s ease-in-out infinite; }
+    #orb-4 { animation: float5 6.9s ease-in-out infinite, pulse-glow 4.5s ease-in-out infinite; }
+    #orb-5 { animation: float6 7.1s ease-in-out infinite, pulse-glow 5s ease-in-out infinite; }
+
+    /* Pause float on hover to avoid jitter */
+    .orb:hover { animation-play-state: paused !important; }
+
+    /* ─── MODAL ───────────────────────────────────────── */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--modal-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #modal-panel {
+      width: 92vw;
+      height: 88vh;
+      max-width: 1100px;
+      background: var(--surface);
+      border: 1px solid rgba(18,181,200,0.3);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 80px rgba(18,181,200,0.15), 0 30px 80px rgba(0,0,0,0.6);
+      transform: translateY(40px) scale(0.96);
+      transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    #modal-overlay.open #modal-panel {
+      transform: translateY(0) scale(1);
+    }
+
+    #modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid rgba(18,181,200,0.12);
+      background: rgba(18,181,200,0.04);
+      flex-shrink: 0;
+    }
+    #modal-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    #modal-title-icon {
+      color: var(--accent);
+      font-size: 22px;
+      text-shadow: 0 0 10px rgba(18,181,200,0.7);
+    }
+
+    #modal-close {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: 1px solid rgba(18,181,200,0.25);
+      color: var(--text-dim);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'Inter', sans-serif;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    #modal-close:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(18,181,200,0.07);
+    }
+
+    #modal-body {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #modal-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: var(--bg);
+    }
+
+    /* Loading state */
+    #modal-loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: var(--bg);
+      transition: opacity 0.4s;
+    }
+    #modal-loader.hidden { opacity: 0; pointer-events: none; }
+
+    .loader-ring {
+      width: 48px;
+      height: 48px;
+      border: 2px solid rgba(18,181,200,0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-text {
+      font-size: 13px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    /* ─── HINT ────────────────────────────────────────── */
+    #hint {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 12px;
+      color: rgba(232,244,248,0.25);
+      letter-spacing: 0.1em;
+      animation: hint-fade 1.5s ease-in-out 2s both;
+    }
+    @keyframes hint-fade {
+      from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    /* ─── INTRO FADE ──────────────────────────────────── */
+    #intro-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--bg);
+      pointer-events: none;
+      animation: mask-out 1.2s ease-out 0.3s both;
+    }
+    @keyframes mask-out {
+      to { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Intro fade -->
+<div id="intro-mask"></div>
+
+<!-- Star canvas -->
+<canvas id="starfield"></canvas>
+
+<!-- SVG connection lines -->
+<svg id="connections" xmlns="http://www.w3.org/2000/svg">
+  <line id="line-0-2" stroke="#12B5C8" stroke-width="1"/>
+  <line id="line-1-3" stroke="#12B5C8" stroke-width="1"/>
+  <line id="line-2-4" stroke="#12B5C8" stroke-width="1"/>
+  <line id="line-3-5" stroke="#12B5C8" stroke-width="1"/>
+  <line id="line-0-5" stroke="#12B5C8" stroke-width="1"/>
+</svg>
+
+<!-- Back navigation -->
+<a id="back-link" href="/">daneel</a>
+
+<!-- Page label -->
+<div id="page-title">CAPABILITIES</div>
+
+<!-- Orb scene -->
+<div id="scene"></div>
+
+<!-- Hint -->
+<div id="hint">HOVER TO EXPLORE · CLICK TO EXPERIENCE</div>
+
+<!-- Modal -->
+<div id="modal-overlay" role="dialog" aria-modal="true">
+  <div id="modal-panel">
+    <div id="modal-header">
+      <div id="modal-title">
+        <span id="modal-title-icon"></span>
+        <span id="modal-title-text"></span>
+      </div>
+      <button id="modal-close" aria-label="סגור">✕ &nbsp;סגור</button>
+    </div>
+    <div id="modal-body">
+      <div id="modal-loader">
+        <div class="loader-ring"></div>
+        <div class="loader-text">טוען חוויה...</div>
+      </div>
+      <iframe id="modal-iframe" title="Demo" src="about:blank"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ─── CAPABILITY DATA ─────────────────────────────── */
+  const CAPS = [
+    {
+      id: 'orb-0',
+      label: 'ניהול עסק',
+      icon: '◈',
+      desc: 'ממשק לניהול הוצאות, הכנסות,\nורווחיות בזמן אמת',
+      demo: '/api/demo?type=expenses',
+      // Galaxy position (left%, top%)
+      pos: [25, 30],
+    },
+    {
+      id: 'orb-1',
+      label: 'צוות ומשימות',
+      icon: '◎',
+      desc: 'לוח משימות חי —\nToday, In Progress, Done',
+      demo: '/api/demo?type=tasks',
+      pos: [62, 20],
+    },
+    {
+      id: 'orb-2',
+      label: 'תוכן ושיווק',
+      icon: '✦',
+      desc: 'תכנון תוכן שבועי —\nפוסטים, סרטונים, אימיילים',
+      demo: '/api/demo?type=content',
+      pos: [80, 52],
+    },
+    {
+      id: 'orb-3',
+      label: 'לקוחות ומכירות',
+      icon: '⬡',
+      desc: 'Pipeline חי —\nמהליד ועד הסגירה',
+      demo: '/api/demo?type=crm',
+      pos: [55, 72],
+    },
+    {
+      id: 'orb-4',
+      label: 'יעדים והתקדמות',
+      icon: '◉',
+      desc: 'עקוב אחר יעדים,\nחגוג הצלחות',
+      demo: '/api/demo?type=goals',
+      pos: [22, 68],
+    },
+    {
+      id: 'orb-5',
+      label: 'קבלת החלטות',
+      icon: '⟡',
+      desc: 'מטריצת החלטות —\nהשווה אפשרויות',
+      demo: '/api/demo?type=decisions',
+      pos: [42, 46],
+    },
+  ];
+
+  /* ─── BUILD ORBS ──────────────────────────────────── */
+  const scene = document.getElementById('scene');
+
+  CAPS.forEach((cap, idx) => {
+    const orb = document.createElement('div');
+    orb.className = 'orb';
+    orb.id = cap.id;
+    orb.setAttribute('tabindex', '0');
+    orb.setAttribute('role', 'button');
+    orb.setAttribute('aria-label', cap.label);
+    orb.style.left = cap.pos[0] + '%';
+    orb.style.top = cap.pos[1] + '%';
+
+    orb.innerHTML = `
+      <div class="orb-icon">${cap.icon}</div>
+      <div class="orb-label">${cap.label}</div>
+      <div class="orb-desc">${cap.desc.replace('\n', '<br>')}</div>
+    `;
+
+    orb.addEventListener('click', () => openModal(cap));
+    orb.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') openModal(cap);
+    });
+
+    scene.appendChild(orb);
+  });
+
+  /* ─── CONNECTION LINES ────────────────────────────── */
+  const LINES = [
+    ['line-0-2', 0, 2],
+    ['line-1-3', 1, 3],
+    ['line-2-4', 2, 4],
+    ['line-3-5', 3, 5],
+    ['line-0-5', 0, 5],
+  ];
+
+  function updateLines() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    LINES.forEach(([lineId, a, b]) => {
+      const ax = CAPS[a].pos[0] / 100 * W;
+      const ay = CAPS[a].pos[1] / 100 * H;
+      const bx = CAPS[b].pos[0] / 100 * W;
+      const by = CAPS[b].pos[1] / 100 * H;
+      const el = document.getElementById(lineId);
+      if (el) {
+        el.setAttribute('x1', ax);
+        el.setAttribute('y1', ay);
+        el.setAttribute('x2', bx);
+        el.setAttribute('y2', by);
+      }
+    });
+  }
+  updateLines();
+  window.addEventListener('resize', updateLines);
+
+  /* ─── STARFIELD ───────────────────────────────────── */
+  (function initStars() {
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      buildStars();
+    }
+
+    function buildStars() {
+      stars = [];
+      const count = Math.floor((canvas.width * canvas.height) / 4200);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.1 + 0.2,
+          a: Math.random() * 0.6 + 0.15,
+          speed: Math.random() * 0.003 + 0.001,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        const alpha = s.a * (0.7 + 0.3 * Math.sin(t * s.speed * 1000 + s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 230, 240, ${alpha})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(draw);
+  })();
+
+  /* ─── MODAL ───────────────────────────────────────── */
+  const overlay = document.getElementById('modal-overlay');
+  const modalIframe = document.getElementById('modal-iframe');
+  const modalLoader = document.getElementById('modal-loader');
+  const modalTitleIcon = document.getElementById('modal-title-icon');
+  const modalTitleText = document.getElementById('modal-title-text');
+  const modalClose = document.getElementById('modal-close');
+
+  function openModal(cap) {
+    modalTitleIcon.textContent = cap.icon;
+    modalTitleText.textContent = cap.label;
+    modalLoader.classList.remove('hidden');
+    modalIframe.src = 'about:blank';
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    setTimeout(() => {
+      modalIframe.src = cap.demo;
+    }, 80);
+
+    modalIframe.onload = () => {
+      modalLoader.classList.add('hidden');
+    };
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+    setTimeout(() => {
+      modalIframe.src = 'about:blank';
+      modalLoader.classList.remove('hidden');
+    }, 350);
+  }
+
+  modalClose.addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+</script>
+</body>
+</html>

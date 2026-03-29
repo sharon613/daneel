@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>טריוויה לילדים</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0F1923;
+  color: #E2E8F0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.container {
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+}
+.question-num {
+  color: #12B5C8;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+}
+.question {
+  font-size: 1.6rem;
+  margin-bottom: 30px;
+  line-height: 1.4;
+}
+.emoji-hint {
+  font-size: 3rem;
+  margin-bottom: 20px;
+}
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.answer-btn {
+  background: #1E293B;
+  border: 2px solid #2D3748;
+  color: #E2E8F0;
+  padding: 16px 24px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-family: inherit;
+}
+.answer-btn:hover {
+  border-color: #12B5C8;
+  background: #1a2a3a;
+}
+.answer-btn.correct {
+  border-color: #10B981;
+  background: #064E3B;
+  animation: pulse 0.5s;
+}
+.answer-btn.wrong {
+  border-color: #EF4444;
+  background: #7F1D1D;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+.score-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 30px;
+}
+.star {
+  font-size: 1.8rem;
+  opacity: 0.2;
+  transition: all 0.5s;
+}
+.star.earned {
+  opacity: 1;
+  animation: starPop 0.5s;
+}
+@keyframes starPop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+.result {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.result-emoji { font-size: 5rem; }
+.result-text { font-size: 1.4rem; }
+.result-score { color: #12B5C8; font-size: 1.8rem; font-weight: bold; }
+.play-again {
+  background: #12B5C8;
+  color: #0F1923;
+  border: none;
+  padding: 14px 32px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  font-weight: bold;
+  font-family: inherit;
+  margin-top: 10px;
+}
+.play-again:hover { background: #14D4E8; }
+.difficulty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+.diff-btn {
+  background: #1E293B;
+  border: 2px solid #12B5C8;
+  color: #12B5C8;
+  padding: 16px 40px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  width: 250px;
+  font-family: inherit;
+  transition: all 0.3s;
+}
+.diff-btn:hover {
+  background: #12B5C8;
+  color: #0F1923;
+}
+.title { font-size: 2rem; margin-bottom: 10px; color: #12B5C8; }
+.subtitle { font-size: 1rem; margin-bottom: 30px; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <div id="start-screen">
+    <div style="font-size:4rem; margin-bottom:20px">🧠</div>
+    <div class="title">טריוויה לילדים</div>
+    <div class="subtitle">מי יודע יותר?</div>
+    <div class="difficulty">
+      <button class="diff-btn" onclick="startGame('easy')">🐣 קל (גיל 4+)</button>
+      <button class="diff-btn" onclick="startGame('hard')">🦁 מאתגר (גיל 6+)</button>
+    </div>
+  </div>
+
+  <div id="game-screen" style="display:none">
+    <div class="score-bar" id="stars"></div>
+    <div class="question-num" id="q-num"></div>
+    <div class="emoji-hint" id="emoji"></div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div id="result-screen" class="result">
+    <div class="result-emoji" id="result-emoji"></div>
+    <div class="result-text" id="result-text"></div>
+    <div class="result-score" id="result-score"></div>
+    <button class="play-again" onclick="showStart()">שחקו שוב</button>
+  </div>
+</div>
+
+<script>
+const questions = {
+  easy: [
+    { q: "איזה צבע יש לבננה?", emoji: "🍌", answers: ["צהוב", "אדום", "כחול"], correct: 0 },
+    { q: "איזה חיה אומרת מיאו?", emoji: "🐱", answers: ["כלב", "חתול", "פרה"], correct: 1 },
+    { q: "כמה רגליים יש לכלב?", emoji: "🐕", answers: ["2", "4", "6"], correct: 1 },
+    { q: "מה שותים בבוקר?", emoji: "🥛", answers: ["חלב", "מיץ", "שניהם"], correct: 2 },
+    { q: "איזה פרי אדום ועגול?", emoji: "🍎", answers: ["בננה", "תפוח", "ענב"], correct: 1 },
+    { q: "מה עושים עם עיפרון?", emoji: "✏️", answers: ["אוכלים", "מציירים", "שרים"], correct: 1 },
+    { q: "איזה חיה גדולה עם חדק?", emoji: "🐘", answers: ["נמלה", "ג'ירפה", "פיל"], correct: 2 },
+    { q: "מה יורד מהשמיים כשגשום?", emoji: "🌧️", answers: ["שלג", "גשם", "שמש"], correct: 1 },
+    { q: "איזה צבע יש לעגבנייה?", emoji: "🍅", answers: ["ירוק", "כתום", "אדום"], correct: 2 },
+    { q: "מה עושים בלילה?", emoji: "🌙", answers: ["ישנים", "הולכים לגן", "שוחים"], correct: 0 },
+  ],
+  hard: [
+    { q: "כמה ימים יש בשבוע?", emoji: "📅", answers: ["5", "6", "7"], correct: 2 },
+    { q: "איזו כוכב לכת הכי קרוב לשמש?", emoji: "☀️", answers: ["כדור הארץ", "כוכב חמה", "מאדים"], correct: 1 },
+    { q: "כמה צבעים יש בקשת?", emoji: "🌈", answers: ["5", "7", "10"], correct: 1 },
+    { q: "איזה חיה הכי מהירה?", emoji: "💨", answers: ["אריה", "ברדלס", "סוס"], correct: 1 },
+    { q: "מה הדינוזאור הכי גדול?", emoji: "🦕", answers: ["טי-רקס", "ברכיוזאורוס", "טריצרטופס"], correct: 1 },
+    { q: "כמה יבשות יש בעולם?", emoji: "🌍", answers: ["5", "7", "9"], correct: 1 },
+    { q: "מאיפה מגיע שוקולד?", emoji: "🍫", answers: ["מעץ", "מפרה", "מפולי קקאו"], correct: 2 },
+    { q: "איזה חיה יכולה לעוף ולרחף במקום?", emoji: "🐦", answers: ["נשר", "יונק דבש", "תוכי"], correct: 1 },
+    { q: "כמה שיניים יש לילד בערך?", emoji: "🦷", answers: ["10", "20", "32"], correct: 1 },
+    { q: "מה הצבע שמקבלים מאדום + כחול?", emoji: "🎨", answers: ["ירוק", "סגול", "כתום"], correct: 1 },
+  ]
+};
+
+let current = 0;
+let score = 0;
+let mode = 'easy';
+let total = 10;
+let answered = false;
+
+function showStart() {
+  document.getElementById('start-screen').style.display = 'block';
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('result-screen').style.display = 'none';
+}
+
+function startGame(difficulty) {
+  mode = difficulty;
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+  renderStars();
+  showQuestion();
+}
+
+function renderStars() {
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    html += `<span class="star ${i < score ? 'earned' : ''}" id="star-${i}">⭐</span>`;
+  }
+  document.getElementById('stars').innerHTML = html;
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[mode][current];
+  document.getElementById('q-num').textContent = `שאלה ${current + 1} מתוך ${total}`;
+  document.getElementById('emoji').textContent = q.emoji;
+  document.getElementById('question').textContent = q.q;
+  
+  let html = '';
+  q.answers.forEach((a, i) => {
+    html += `<button class="answer-btn" onclick="checkAnswer(${i})">${a}</button>`;
+  });
+  document.getElementById('answers').innerHTML = html;
+}
+
+function checkAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[mode][current];
+  const btns = document.querySelectorAll('.answer-btn');
+  
+  if (idx === q.correct) {
+    btns[idx].classList.add('correct');
+    score++;
+    renderStars();
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.correct].classList.add('correct');
+  }
+
+  setTimeout(() => {
+    current++;
+    if (current >= total) {
+      showResult();
+    } else {
+      showQuestion();
+    }
+  }, 1200);
+}
+
+function showResult() {
+  document.getElementById('game-screen').style.display = 'none';
+  const r = document.getElementById('result-screen');
+  r.style.display = 'flex';
+  
+  let emoji, text;
+  if (score >= 9) { emoji = '🏆'; text = 'אלופים! כמעט מושלם!'; }
+  else if (score >= 7) { emoji = '🌟'; text = 'כל הכבוד! יודעים המון!'; }
+  else if (score >= 5) { emoji = '😊'; text = 'יופי! בפעם הבאה עוד יותר!'; }
+  else { emoji = '💪'; text = 'נסו שוב — תראו כמה תשתפרו!'; }
+  
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-text').textContent = text;
+  document.getElementById('result-score').textContent = `${score} מתוך ${total}`;
+}
+</script>
+</body>
+</html>

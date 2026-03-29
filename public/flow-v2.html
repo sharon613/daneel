@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daneel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  color: #E2E8F0;
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+#canvas {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 30vh 24px 5vh;
+  position: relative;
+  z-index: 10;
+}
+
+/* Elements */
+.el {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.el.show { opacity: 1; }
+
+.hero {
+  font-size: clamp(2.4rem, 5.5vw, 3.6rem);
+  font-weight: 200;
+  letter-spacing: -0.02em;
+}
+.dramatic {
+  font-size: clamp(2.8rem, 6vw, 4rem);
+  font-weight: 200;
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 40px rgba(20,212,232,0.3);
+}
+.mid {
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 300;
+  color: rgba(226,232,240,0.7);
+  line-height: 1.6;
+}
+.teal {
+  font-size: clamp(1.3rem, 2.8vw, 1.8rem);
+  font-weight: 400;
+  color: #14D4E8;
+}
+
+/* Name input */
+.input-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  margin: 16px auto;
+}
+.input-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(148,163,184,0.25);
+  color: #E2E8F0;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 12px 4px;
+  outline: none;
+}
+.input-row input::placeholder { color: rgba(148,163,184,0.3); }
+.input-row input:focus { border-bottom-color: #14D4E8; }
+.send-btn {
+  background: none;
+  border: none;
+  color: rgba(148,163,184,0.35);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 12px;
+  transition: color 0.2s;
+}
+.send-btn:hover { color: #14D4E8; }
+
+/* Menu choices */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  margin: 20px auto;
+}
+.menu-btn {
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.15);
+  color: rgba(226,232,240,0.8);
+  padding: 15px 20px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.5s ease;
+  text-align: center;
+}
+.menu-btn:hover {
+  border-color: rgba(20,212,232,0.5);
+  color: #14D4E8;
+  background: rgba(20,212,232,0.03);
+}
+
+/* Fixed orb — Daneel's presence, always centered, never moves */
+#fixed-orb {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+#fixed-orb.on { opacity: 1; }
+.orb-wrap { display: none; } /* hide inline orbs */
+.orb {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #b0fcff, #3ee8f7, #14D4E8, #0a8090);
+  box-shadow: 0 0 30px rgba(20,212,232,0.5), 0 0 60px rgba(20,212,232,0.2), inset 0 0 20px rgba(255,255,255,0.15);
+  animation: orbAlive 3.5s ease-in-out infinite;
+}
+@keyframes orbAlive {
+  0% { transform: scale(1); box-shadow: 0 0 25px rgba(20,212,232,0.4), 0 0 50px rgba(20,212,232,0.15), inset 0 0 15px rgba(255,255,255,0.1); background: radial-gradient(circle at 40% 35%, #b0fcff, #3ee8f7, #14D4E8, #0a8090); }
+  33% { transform: scale(1.06); box-shadow: 0 0 40px rgba(20,212,232,0.55), 0 0 70px rgba(20,212,232,0.2), inset 0 0 25px rgba(255,255,255,0.2); background: radial-gradient(circle at 45% 30%, #c4feff, #4aedf9, #18d8ec, #0b9aa8); }
+  66% { transform: scale(1.03); box-shadow: 0 0 35px rgba(20,212,232,0.45), 0 0 60px rgba(20,212,232,0.18), inset 0 0 20px rgba(255,255,255,0.15); background: radial-gradient(circle at 35% 40%, #a0f8ff, #30e0f0, #12c8d8, #097888); }
+  100% { transform: scale(1); box-shadow: 0 0 25px rgba(20,212,232,0.4), 0 0 50px rgba(20,212,232,0.15), inset 0 0 15px rgba(255,255,255,0.1); background: radial-gradient(circle at 40% 35%, #b0fcff, #3ee8f7, #14D4E8, #0a8090); }
+}
+
+/* Living background — pure CSS, no canvas overlap issues */
+#bg-canvas { display: none; }
+body::before {
+  content: '';
+  position: fixed;
+  top: 50%; left: 50%;
+  width: 500px; height: 500px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(20,212,232,0.04) 0%, transparent 70%);
+  animation: bgBreathe 4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+body::after {
+  content: '';
+  position: fixed;
+  top: 30%; left: 30%;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(20,180,200,0.025) 0%, transparent 70%);
+  animation: bgBreathe 6s ease-in-out infinite reverse;
+  pointer-events: none;
+  z-index: -1;
+}
+@keyframes bgBreathe {
+  0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%,-50%) scale(1.15); opacity: 0.8; }
+}
+
+/* Sonar ring on transitions */
+.sonar {
+  position: fixed;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  border: 1px solid rgba(20,212,232,0.15);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: sonarExpand 2.5s ease-out forwards;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes sonarExpand {
+  0% { width: 0; height: 0; opacity: 0.3; }
+  100% { width: 400px; height: 400px; opacity: 0; }
+}
+
+/* Glow line under text during cinematic */
+.glow-line {
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #14D4E8, transparent);
+  margin: 8px auto;
+  opacity: 0;
+  animation: glowFade 2s ease-in-out infinite;
+}
+@keyframes glowFade {
+  0%, 100% { opacity: 0.2; width: 40px; }
+  50% { opacity: 0.6; width: 80px; }
+}
+
+/* Demo card */
+.demo-card {
+  background: #1E293B;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  margin: 16px auto;
+  text-align: left;
+}
+.demo-card h3 {
+  color: #14D4E8;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.demo-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148,163,184,0.06);
+  font-size: 0.9rem;
+}
+.demo-item:last-child { border: none; }
+.demo-cat { color: rgba(226,232,240,0.6); }
+.demo-val { color: #14D4E8; font-weight: 400; }
+
+/* WA message bubbles */
+.wa-chat {
+  width: 100%;
+  max-width: 380px;
+  margin: 16px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wa-msg {
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  max-width: 80%;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.wa-msg.show { opacity: 1; transform: translateY(0); }
+.wa-user {
+  background: #1E293B;
+  color: rgba(226,232,240,0.8);
+  align-self: flex-end;
+}
+.wa-daneel {
+  background: rgba(20,212,232,0.1);
+  border-left: 2px solid #14D4E8;
+  color: #E2E8F0;
+  align-self: flex-start;
+}
+
+/* Compare table */
+.compare {
+  width: 100%;
+  max-width: 420px;
+  margin: 16px auto;
+}
+.compare-row {
+  display: grid;
+  grid-template-columns: 1fr 80px 80px;
+  padding: 12px 8px;
+  border-bottom: 1px solid rgba(148,163,184,0.06);
+  font-size: 0.85rem;
+  align-items: center;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.compare-row.show { opacity: 1; transform: translateY(0); }
+.compare-row.header { color: rgba(148,163,184,0.5); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; border: none; }
+.compare-label { color: rgba(226,232,240,0.7); }
+.compare-no { color: rgba(148,163,184,0.35); text-align: center; }
+.compare-yes { color: #14D4E8; text-align: center; }
+
+/* WhatsApp CTA */
+.wa-cta {
+  display: inline-block;
+  background: transparent;
+  border: 1px solid #14D4E8;
+  color: #14D4E8;
+  padding: 14px 32px;
+  font-family: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  margin: 20px auto;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.wa-cta:hover { background: rgba(20,212,232,0.1); }
+
+.small {
+  font-size: 0.8rem;
+  color: rgba(148,163,184,0.4);
+  margin-top: 8px;
+}
+
+/* Back link */
+.back {
+  font-size: 0.8rem;
+  color: rgba(148,163,184,0.35);
+  cursor: pointer;
+  margin-top: 24px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  transition: color 0.2s;
+}
+.back:hover { color: #14D4E8; }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="fixed-orb"><div class="orb"></div></div>
+<div id="canvas"></div>
+
+<script>
+const WA = 'https://wa.me/13023440205?text=Hi+Daneel';
+const C = document.getElementById('canvas');
+let userName = '';
+
+// ── Living Entity — grows with the conversation ──
+(function initEntity() {
+  const cv = document.getElementById('bg-canvas');
+  const ctx = cv.getContext('2d');
+  let W, H, mx = -1, my = -1, t = 0;
+
+  // Entity state — grows as user interacts
+  window._entityLevel = 0; // 0=dormant, 1=awake, 2=connected, 3=alive
+  function setLevel(l) { window._entityLevel = l; }
+  window.entityGrow = setLevel;
+
+  function resize() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  document.addEventListener('touchmove', e => { mx = e.touches[0].clientX; my = e.touches[0].clientY; });
+
+  // Core particles — few, elegant, grow over time
+  const cores = [];
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    cores.push({
+      angle, baseR: 60 + Math.random() * 30,
+      speed: 0.003 + Math.random() * 0.002,
+      size: 1 + Math.random() * 1.5,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function draw() {
+    t += 0.006;
+    const level = window._entityLevel;
+    const breathe = Math.sin(t * 0.8) * 0.5 + 0.5;
+
+    // Clear with slight trail
+    ctx.fillStyle = `rgba(15, 25, 35, ${level > 0 ? 0.15 : 0.3})`;
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H / 2;
+
+    // ── Level 0: Dormant — just a subtle breath in the center ──
+    const coreAlpha = 0.02 + level * 0.01;
+    const coreR = 80 + breathe * 30 + level * 40;
+    const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+    gr.addColorStop(0, `rgba(20, 212, 232, ${coreAlpha + breathe * 0.015})`);
+    gr.addColorStop(1, 'transparent');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, W, H);
+
+    if (level === 0) { requestAnimationFrame(draw); return; }
+
+    // ── Level 1+: Awake — core particles orbit ──
+    const orbitCount = Math.min(cores.length, 4 + level * 3);
+    for (let i = 0; i < orbitCount; i++) {
+      const c = cores[i];
+      c.angle += c.speed * (1 + level * 0.3);
+      c.phase += 0.015;
+      const r = c.baseR + Math.sin(c.phase) * 10 + level * 20;
+      const x = cx + Math.cos(c.angle) * r;
+      const y = cy + Math.sin(c.angle) * r * 0.65;
+
+      const a = 0.15 + 0.1 * Math.sin(c.phase) + level * 0.08;
+      
+      // Particle
+      ctx.beginPath();
+      ctx.arc(x, y, c.size + level * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(20, 212, 232, ${a})`;
+      ctx.fill();
+
+      // Soft glow
+      ctx.beginPath();
+      ctx.arc(x, y, c.size * 6, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(20, 212, 232, ${a * 0.06})`;
+      ctx.fill();
+
+      // Connection lines to center (faint)
+      if (level >= 2) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = `rgba(20, 212, 232, ${0.02 + level * 0.01})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+
+    // ── Level 2+: Connected — mouse awareness ──
+    if (level >= 2 && mx > 0) {
+      // Subtle line from entity to mouse
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(mx, my);
+      ctx.strokeStyle = `rgba(20, 212, 232, 0.03)`;
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // Mouse glow
+      const mgr = ctx.createRadialGradient(mx, my, 0, mx, my, 60);
+      mgr.addColorStop(0, 'rgba(20, 212, 232, 0.04)');
+      mgr.addColorStop(1, 'transparent');
+      ctx.fillStyle = mgr;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // ── Level 3: Alive — outer ring pulse ──
+    if (level >= 3) {
+      const ringR = 160 + breathe * 30;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(20, 212, 232, ${0.04 + breathe * 0.03})`;
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      // Second ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR * 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(20, 212, 232, ${0.02 + breathe * 0.015})`;
+      ctx.lineWidth = 0.3;
+      ctx.stroke();
+    }
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// Sonar ring on screen transitions
+function sonar() {
+  const s = document.createElement('div');
+  s.className = 'sonar';
+  document.body.appendChild(s);
+  setTimeout(() => s.remove(), 1600);
+}
+
+// Glow line element
+function addGlowLine() {
+  const d = document.createElement('div');
+  d.className = 'el glow-line';
+  C.appendChild(d);
+  requestAnimationFrame(() => d.classList.add('show'));
+  return d;
+}
+
+// ── Helpers ──
+function addEl(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'el ' + cls;
+  d.innerHTML = html;
+  C.appendChild(d);
+  requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('show')));
+  return d;
+}
+
+function clearScreen() {
+  return new Promise(r => {
+    const els = C.querySelectorAll('.el');
+    if (els.length === 0) { r(); return; }
+    els.forEach(e => {
+      e.style.transition = 'opacity 0.6s ease';
+      e.style.opacity = '0';
+    });
+    // Resolve BEFORE old elements are fully gone — allows overlap
+    setTimeout(() => r(), 300);
+    setTimeout(() => C.innerHTML = '', 600);
+  });
+}
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function addMenu(items, callback) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el menu';
+  items.forEach(text => {
+    const b = document.createElement('button');
+    b.className = 'menu-btn';
+    b.textContent = text;
+    b.onclick = () => {
+      wrap.querySelectorAll('.menu-btn').forEach(x => x.style.pointerEvents = 'none');
+      b.style.borderColor = '#14D4E8';
+      b.style.color = '#14D4E8';
+      setTimeout(() => callback(text), 300);
+    };
+    wrap.appendChild(b);
+  });
+  C.appendChild(wrap);
+  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('show')));
+}
+
+function addInput(placeholder, callback) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el input-row';
+  wrap.innerHTML = `<input type="text" placeholder="${placeholder}"><button class="send-btn">send</button>`;
+  const inp = wrap.querySelector('input');
+  const btn = wrap.querySelector('.send-btn');
+  const go = () => { const v = inp.value.trim(); if (v) { inp.disabled = true; btn.disabled = true; callback(v); } };
+  btn.onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  C.appendChild(wrap);
+  requestAnimationFrame(() => requestAnimationFrame(() => { wrap.classList.add('show'); inp.focus(); }));
+}
+
+async function showWaChat(messages, delayMs) {
+  const wrap = document.createElement('div');
+  wrap.className = 'el wa-chat';
+  C.appendChild(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  for (const m of messages) {
+    const d = document.createElement('div');
+    d.className = 'wa-msg ' + (m.from === 'user' ? 'wa-user' : 'wa-daneel');
+    d.textContent = m.text;
+    wrap.appendChild(d);
+    await wait(delayMs || 600);
+    d.classList.add('show');
+  }
+}
+
+function addBack() {
+  const b = document.createElement('button');
+  b.className = 'el back';
+  b.textContent = '← back';
+  b.onclick = () => showMainMenu();
+  C.appendChild(b);
+  requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('show')));
+}
+
+// ── Screens ──
+
+async function showMainMenu() {
+  await clearScreen();
+  sonar();
+  window.entityGrow(1);
+  document.getElementById('fixed-orb').classList.add('on');
+  await wait(300);
+  addEl('hero', `${userName}.`);
+  await wait(400);
+  addGlowLine();
+  await wait(200);
+  addEl('mid', "Nice to meet you. I'm Daneel.");
+  await wait(500);
+  addEl('teal', 'What would you like to know?');
+  await wait(300);
+
+  addMenu([
+    'Tell me about yourself',
+    'Show me what you can do',
+    'How do I talk to you?',
+    "Let's start"
+  ], choice => {
+    if (choice.includes('about')) showAbout();
+    else if (choice.includes('Show')) showCapabilities();
+    else if (choice.includes('talk')) showHowItWorks();
+    else showConnect();
+  });
+}
+
+// ── 1. Tell me about yourself — cinematic storytelling ──
+async function showAbout() {
+  await clearScreen();
+  sonar();
+  window.entityGrow(2); // connected — user is engaging
+
+  await wait(300);
+
+  // ── ACT 1: The Origin — one line at a time ──
+  const a1 = addEl('mid', 'In 1950, Asimov imagined a robot.');
+  await new Promise(r => gsap.to(a1, { opacity: 1, duration: 1.2, ease: 'power2.out', onComplete: r }));
+  await wait(1500);
+  
+  const a2 = addEl('mid', 'One that thinks ahead. Protects quietly.');
+  await new Promise(r => gsap.to(a2, { opacity: 1, duration: 1.2, ease: 'power2.out', onComplete: r }));
+  await wait(1500);
+  
+  const a3 = addEl('teal', 'He called it Daneel.');
+  await new Promise(r => gsap.to(a3, { opacity: 1, duration: 1.5, ease: 'power2.out', onComplete: r }));
+  
+  // Orb pulses
+  gsap.to('#fixed-orb .orb', { scale: 1.3, duration: 0.8, ease: 'power2.out' });
+  await wait(800);
+  gsap.to('#fixed-orb .orb', { scale: 1, duration: 1.2, ease: 'power2.inOut' });
+  await wait(2000);
+  
+  // Fade out Act 1
+  await new Promise(r => gsap.to([a1, a2, a3], { opacity: 0, duration: 1, ease: 'power2.in', stagger: 0.15, onComplete: r }));
+  a1.remove(); a2.remove(); a3.remove();
+
+  // ── ACT 2: The Bridge ──
+  const tl2 = gsap.timeline();
+  
+  const b1 = addEl('dramatic', '75 years later.');
+  b1.style.transform = 'scale(0.85)';
+  b1.style.letterSpacing = '0.2em';
+  
+  tl2.to(b1, { opacity: 1, scale: 1, letterSpacing: '0.05em', duration: 2, ease: 'power3.out' });
+  
+  // Orb surges
+  tl2.to('#fixed-orb .orb', { scale: 1.4, duration: 1, ease: 'power2.out' }, '<+=0.3');
+  tl2.to('#fixed-orb .orb', { scale: 1, duration: 1.5, ease: 'power2.inOut' }, '>');
+  
+  // Hold
+  tl2.to({}, { duration: 2.5 });
+  
+  // Fade out
+  tl2.to(b1, { opacity: 0, duration: 1, ease: 'power2.in' });
+  tl2.call(() => b1.remove());
+
+  await new Promise(r => tl2.eventCallback('onComplete', r));
+
+  // ── ACT 3: What I Am — one line at a time ──
+  const act3 = [
+    { cls: 'mid', text: "I'm not a chatbot.", ms: 1500 },
+    { cls: 'mid', text: "I'm not an assistant.", ms: 1500 },
+    { cls: 'mid', text: "I'm a presence that learns who you are.", ms: 2000 },
+    { cls: 'mid', text: "I remember your name, your patterns, your dates.", ms: 2000 },
+    { cls: 'teal', text: "I reach out before you ask.", ms: 1500 },
+    { cls: 'teal', text: "I act. Not just answer.", ms: 1500 },
+    { cls: 'teal', text: "And I never forget.", ms: 0 },
+  ];
+
+  for (const line of act3) {
+    const d = addEl(line.cls, line.text);
+    await new Promise(r => gsap.to(d, { opacity: 1, duration: 1.2, ease: 'power2.out', onComplete: r }));
+    if (line.ms > 0) await wait(line.ms);
+  }
+
+  gsap.to('#fixed-orb .orb', { scale: 1.15, duration: 0.6, ease: 'power2.out' });
+  await wait(600);
+  gsap.to('#fixed-orb .orb', { scale: 1, duration: 1, ease: 'power2.inOut' });
+  await wait(1200);
+
+  addMenu([
+    "Let me try",
+    "Show me what you can do"
+  ], choice => {
+    if (choice.includes('try')) showConnect();
+    else showCapabilities();
+  });
+}
+
+// ── 2. Show me what you can do ──
+async function showCapabilities() {
+  await clearScreen();
+  sonar();
+  window.entityGrow(3); // alive — deep engagement
+
+  await wait(200);
+  addEl('teal', 'Here\'s what a real conversation looks like:');
+  await wait(500);
+
+  // Demo 1: Restaurant
+  addEl('mid', '🍽️ "I\'m hungry"');
+  await wait(300);
+  await showWaChat([
+    { from: 'user', text: "I'm hungry" },
+    { from: 'daneel', text: "Where are you?" },
+    { from: 'user', text: "Tel Aviv" },
+    { from: 'daneel', text: "Found 3 places near you. Miznon, HaSalon, Dalida. Want me to book?" },
+  ], 500);
+  await wait(800);
+
+  // Demo 2: Trip
+  addEl('mid', '✈️ "Flying to Rome"');
+  await wait(300);
+  const tripCard = addEl('demo-card', `<div class="demo-card">
+    <h3>What happens automatically</h3>
+    <div class="demo-item"><span class="demo-cat">7 days before</span><span class="demo-val">"Send me your flight number"</span></div>
+    <div class="demo-item"><span class="demo-cat">3 days before</span><span class="demo-val">"Rome: 18-22°C. Pack layers."</span></div>
+    <div class="demo-item"><span class="demo-cat">Morning of flight</span><span class="demo-val">"Flight on time. Be there by 11:30"</span></div>
+    <div class="demo-item"><span class="demo-cat">In Rome</span><span class="demo-val">"Day 3 — Trastevere. Here's your map."</span></div>
+  </div>`);
+  await wait(800);
+
+  // Demo 3: Remember
+  addEl('mid', '🎂 "Anniversary next week"');
+  await wait(300);
+  await showWaChat([
+    { from: 'user', text: "Anniversary next week" },
+    { from: 'daneel', text: "Saved. Budget?" },
+    { from: 'user', text: "2000" },
+    { from: 'daneel', text: "3 ideas ready. And next year — I'll remind you 2 weeks early." },
+  ], 500);
+  await wait(800);
+
+  addMenu([
+    "I want to try this",
+    "How do I talk to you?"
+  ], choice => {
+    if (choice.includes('try')) showConnect();
+    else showHowItWorks();
+  });
+}
+
+// ── 3. How do I talk to you? ──
+async function showHowItWorks() {
+  await clearScreen();
+  sonar();
+
+  await wait(200);
+  addEl('hero', 'WhatsApp.');
+  await wait(400);
+  addEl('mid', 'I live there. You write to me like you write to a friend.');
+  await wait(500);
+  addEl('mid', '"I\'m hungry" — and I find a place.');
+  await wait(400);
+  addEl('mid', '"Remind me tomorrow" — and I do.');
+  await wait(400);
+  addEl('mid', '"Build me an expense tracker" — and I build one. Live.');
+  await wait(500);
+
+  addEl('teal', 'The difference:');
+  await wait(300);
+
+  // Comparison
+  const comp = document.createElement('div');
+  comp.className = 'el compare';
+  comp.innerHTML = `
+    <div class="compare-row header"><span></span><span>Others</span><span>Daneel</span></div>
+    <div class="compare-row"><span class="compare-label">Remembers you</span><span class="compare-no">❌</span><span class="compare-yes">✅</span></div>
+    <div class="compare-row"><span class="compare-label">Reaches out first</span><span class="compare-no">❌</span><span class="compare-yes">✅</span></div>
+    <div class="compare-row"><span class="compare-label">Takes action</span><span class="compare-no">❌</span><span class="compare-yes">✅</span></div>
+    <div class="compare-row"><span class="compare-label">On your phone</span><span class="compare-no">❌</span><span class="compare-yes">✅</span></div>
+  `;
+  C.appendChild(comp);
+  requestAnimationFrame(() => comp.classList.add('show'));
+  // Animate rows
+  const rows = comp.querySelectorAll('.compare-row:not(.header)');
+  for (let i = 0; i < rows.length; i++) {
+    await wait(300);
+    rows[i].classList.add('show');
+  }
+
+  await wait(600);
+
+  addMenu([
+    "Let's start",
+    "Tell me about yourself"
+  ], choice => {
+    if (choice.includes('start')) showConnect();
+    else showAbout();
+  });
+}
+
+// ── 4. Let's start ──
+async function showConnect() {
+  await clearScreen();
+  sonar();
+
+  await wait(400);
+  addEl('hero', `${userName}, I'm ready.`);
+  await wait(500);
+  addEl('mid', 'One tap. No app to download. No account to create.');
+  await wait(500);
+
+  const cta = addEl('mid', `<a href="${WA}" target="_blank" class="wa-cta">Start on WhatsApp →</a>`);
+  await wait(300);
+  addEl('small', 'Free. Just say hi.');
+}
+
+// ── Init: Name ──
+async function init() {
+  addEl('hero', 'What do I call you?');
+  await wait(300);
+  addInput('my name is...', async (name) => {
+    userName = name.replace(/[^\u0590-\u05FFa-zA-Z\s]/g,'').trim().split(/\s+/)[0] || name;
+    showMainMenu();
+  });
+}
+
+init();
+</script>
+</body>
+</html>

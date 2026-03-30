@@ -1030,6 +1030,13 @@ function StoryEl({ data, onChoose }: { data: StoryData; onChoose: (t: string) =>
 function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [step, setStep] = useState(0); // 0=orb, then 1=greet, 2=subtitle, 3..N=info lines, N+1=ask, N+2=choices
+  const [chosen, setChosen] = useState<string|null>(null);
+
+  const handleChoose = (c: string) => {
+    if (chosen) return;
+    setChosen(c);
+    setTimeout(() => onChoose(c), 2000);
+  };
 
   const totalSteps = 2 + data.infoLines.length + 1 + 1; // greet + subtitle + infos + ask + choices
 
@@ -1090,9 +1097,9 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
     return () => clearTimeout(t);
   }, [step, totalSteps]);
 
-  const fadeStyle = (visible: boolean): React.CSSProperties => ({
-    opacity: visible ? 1 : 0,
-    transition: 'opacity 1s ease',
+  const fadeStyle = (visible: boolean, fadeOnChosen = true): React.CSSProperties => ({
+    opacity: (chosen && fadeOnChosen) ? 0 : (visible ? 1 : 0),
+    transition: chosen ? 'opacity 1.5s ease' : 'opacity 1s ease',
   });
 
   return (
@@ -1159,22 +1166,23 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
           flexWrap: 'wrap',
           gap: 12,
           justifyContent: 'center',
-          ...fadeStyle(step >= 3 + data.infoLines.length + 1),
-          pointerEvents: step >= 3 + data.infoLines.length + 1 ? 'auto' : 'none',
+          ...fadeStyle(step >= 3 + data.infoLines.length + 1, false),
+          pointerEvents: (step >= 3 + data.infoLines.length + 1 && !chosen) ? 'auto' : 'none',
         }}>
           {data.choices.map((c, i) => (
-            <button key={i} onClick={() => onChoose(c)} style={{
-              background: 'transparent',
-              border: '1px solid rgba(20,212,232,0.3)',
-              color: 'rgba(255,255,255,0.8)',
+            <button key={i} onClick={() => handleChoose(c)} style={{
+              background: chosen === c ? 'rgba(20,212,232,0.15)' : 'transparent',
+              border: chosen === c ? '1px solid #14D4E8' : '1px solid rgba(20,212,232,0.3)',
+              color: chosen === c ? '#FFFFFF' : (chosen ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.8)'),
               fontFamily: "'Inter',system-ui,sans-serif",
               fontSize: 'clamp(0.75rem, 1.1vw, 0.9rem)',
               fontWeight: 300,
               letterSpacing: '0.06em',
               padding: '10px 22px',
               borderRadius: 4,
-              cursor: 'pointer',
-              transition: 'all 0.2s',
+              cursor: chosen ? 'default' : 'pointer',
+              transition: 'all 1.5s ease',
+              opacity: chosen && chosen !== c ? 0 : 1,
             }}>{c}</button>
           ))}
         </div>

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Show Me — Mockup</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  color: #FFFFFF;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hero title */
+#hero-title {
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 200;
+  letter-spacing: 0.04em;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  pointer-events: none;
+}
+#hero-title.show { opacity: 1; }
+
+/* Feature cloud */
+#feature-cloud {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+#feature-cloud.show { opacity: 1; }
+#feature-cloud.fadeout { opacity: 0; transition: opacity 1.2s ease; }
+
+.feature-word {
+  position: absolute;
+  font-family: 'Inter', sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  white-space: nowrap;
+}
+.feature-word.show { opacity: 1; }
+
+/* Closing message */
+#closing {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  padding: 2rem;
+}
+
+/* closing lines styled inline */
+
+.teal { color: #14D4E8; }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 2.5em;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.choices.show { opacity: 1; }
+
+.choice-btn {
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.3);
+  color: rgba(255,255,255,0.8);
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  padding: 10px 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.choice-btn:hover {
+  background: rgba(20,212,232,0.08);
+  border-color: rgba(20,212,232,0.6);
+}
+
+/* Orb */
+#orb-canvas {
+  margin-bottom: 1em;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+#orb-canvas.show { opacity: 1; }
+
+.replay {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.4);
+  color: #14D4E8;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  z-index: 100;
+}
+.replay:hover { background: rgba(20,212,232,0.08); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="stage">
+  <p id="hero-title" style="color:#FFFFFF">What can I do<span style="color:#14D4E8">?</span></p>
+  <div id="feature-cloud"></div>
+
+  <div id="closing">
+    <canvas id="orb-canvas" width="120" height="120" style="width:120px;height:120px;margin-top:-20px;"></canvas>
+    <div id="closing-lines" style="display:inline-flex;flex-direction:column;align-items:flex-start;">
+      <p class="closing-line" id="cl-1" style="font-size:clamp(2.4rem,4.8vw,3.9rem);font-weight:200;color:#FFFFFF;letter-spacing:0.03em;text-align:left;opacity:0;transition:opacity 1.2s ease;margin:-10px 0 0 0;">I can do whatever <span style="color:#14D4E8;font-size:1.2em">you ask</span> me to.</p>
+      <p class="closing-line" id="cl-2" style="font-size:clamp(1.05rem,2.1vw,1.7rem);font-weight:200;color:#14D4E8;letter-spacing:0.03em;text-align:right;opacity:0;transition:opacity 1.2s ease;margin:0.3em 0 0 0;width:100%;">And whatever <span style="color:#FFFFFF;font-size:1.15em">I feel</span> you need me to do.</p>
+    </div>
+    <p class="closing-line" id="cl-3" style="font-size:clamp(1.2rem,2.2vw,1.8rem);font-weight:200;color:rgba(148,163,184,0.7);letter-spacing:0.04em;text-align:center;opacity:0;transition:opacity 1.2s ease;margin:1.5em 0 0 0;">You just need to try.</p>
+    <div class="choices" id="choices">
+      <button class="choice-btn">Tell me about yourself</button>
+      <button class="choice-btn">How do I talk to you?</button>
+      <button class="choice-btn">Let's start</button>
+    </div>
+  </div>
+</div>
+
+<button class="replay" onclick="location.reload()">↺ replay</button>
+
+<script>
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+const features = [
+  // Big — hero features
+  { text: 'Search the web', size: 'clamp(1.8rem, 3.5vw, 2.8rem)', color: '#14D4E8' },
+  { text: 'Book restaurants', size: 'clamp(1.6rem, 3vw, 2.4rem)', color: 'rgba(255,255,255,0.9)' },
+  { text: 'Generate images', size: 'clamp(1.8rem, 3.5vw, 2.8rem)', color: '#14D4E8' },
+  { text: 'Build apps', size: 'clamp(2rem, 4vw, 3.2rem)', color: 'rgba(255,255,255,0.95)' },
+  { text: 'Remember everything', size: 'clamp(1.5rem, 2.8vw, 2.2rem)', color: '#14D4E8' },
+  { text: 'Make phone calls', size: 'clamp(1.5rem, 2.8vw, 2.2rem)', color: 'rgba(255,255,255,0.9)' },
+  { text: 'Proactive alerts', size: 'clamp(1.6rem, 3vw, 2.4rem)', color: '#14D4E8' },
+  // Medium
+  { text: 'Read your emails', size: 'clamp(1.1rem, 2vw, 1.6rem)', color: 'rgba(148,163,184,0.8)' },
+  { text: 'Set reminders', size: 'clamp(1.2rem, 2.2vw, 1.7rem)', color: 'rgba(255,255,255,0.7)' },
+  { text: 'Track expenses', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(148,163,184,0.7)' },
+  { text: 'Manage calendar', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(255,255,255,0.7)' },
+  { text: 'Transcribe voice', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(148,163,184,0.6)' },
+  { text: 'Draft emails', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'Create dashboards', size: 'clamp(1.3rem, 2.4vw, 1.9rem)', color: 'rgba(255,255,255,0.8)' },
+  { text: 'Track flights', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(148,163,184,0.7)' },
+  { text: 'Research anything', size: 'clamp(1.4rem, 2.6vw, 2rem)', color: 'rgba(255,255,255,0.85)' },
+  { text: 'Smart nudges', size: 'clamp(1.2rem, 2.2vw, 1.7rem)', color: '#14D4E8' },
+  { text: 'Personal shopper', size: 'clamp(1.2rem, 2.2vw, 1.7rem)', color: 'rgba(255,255,255,0.75)' },
+  { text: 'Book hotels', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(255,255,255,0.7)' },
+  { text: 'Book flights', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(148,163,184,0.7)' },
+  { text: 'Summarize threads', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.65)' },
+  { text: 'Flag urgent emails', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: '#14D4E8' },
+  { text: 'Check availability', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(148,163,184,0.65)' },
+  { text: 'Block focus time', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'Accept invitations', size: 'clamp(0.95rem, 1.7vw, 1.3rem)', color: 'rgba(148,163,184,0.55)' },
+  { text: 'Fill web forms', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(148,163,184,0.6)' },
+  { text: 'Take screenshots', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Track prices', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(255,255,255,0.65)' },
+  { text: 'Build landing pages', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(255,255,255,0.7)' },
+  { text: 'Live charts', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: '#14D4E8' },
+  // Small / subtle
+  { text: 'Send location', size: 'clamp(0.8rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Recurring tasks', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Compare prices', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Project management', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: 'rgba(148,163,184,0.6)' },
+  { text: 'OCR images', size: 'clamp(0.8rem, 1.3vw, 1rem)', color: 'rgba(148,163,184,0.4)' },
+  { text: 'Weekly summaries', size: 'clamp(1rem, 1.7vw, 1.3rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'Auto-categorize', size: 'clamp(0.85rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.45)' },
+  { text: 'Schedule meetings', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.65)' },
+  { text: 'Voice messages', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Unsubscribe junk', size: 'clamp(0.85rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.45)' },
+  { text: 'Deep research', size: 'clamp(1.2rem, 2.2vw, 1.7rem)', color: '#14D4E8' },
+  { text: 'Translate messages', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Meeting transcription', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'Send on your behalf', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.65)' },
+  { text: 'Spending summaries', size: 'clamp(0.95rem, 1.7vw, 1.3rem)', color: 'rgba(148,163,184,0.55)' },
+  { text: 'Alert unusual charges', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: '#14D4E8' },
+  { text: 'Pay bills', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'Book appointments', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.7)' },
+  { text: 'Cancel reservations', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+  { text: 'Share ETA', size: 'clamp(0.85rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.45)' },
+  { text: 'Create logos', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.65)' },
+  { text: 'Social media visuals', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(148,163,184,0.6)' },
+  { text: 'Extract text from images', size: 'clamp(0.85rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.45)' },
+  { text: 'Pattern learning', size: 'clamp(1.1rem, 2vw, 1.5rem)', color: '#14D4E8' },
+  { text: 'Snooze reminders', size: 'clamp(0.85rem, 1.4vw, 1.1rem)', color: 'rgba(148,163,184,0.45)' },
+  { text: 'Deadline tracking', size: 'clamp(1rem, 1.8vw, 1.4rem)', color: 'rgba(255,255,255,0.6)' },
+  { text: 'News tracking', size: 'clamp(0.95rem, 1.7vw, 1.3rem)', color: 'rgba(148,163,184,0.55)' },
+  { text: 'Shareable links', size: 'clamp(0.9rem, 1.5vw, 1.2rem)', color: 'rgba(148,163,184,0.5)' },
+];
+
+// Place features without overlap using collision detection
+function placeFeatures() {
+  const cloud = document.getElementById('feature-cloud');
+  cloud.innerHTML = '';
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const margin = 20;
+  const rects = []; // occupied rectangles
+
+  // Shuffle for variety
+  const shuffled = [...features].sort(() => Math.random() - 0.5);
+
+  // Temp container to measure text
+  const measure = document.createElement('span');
+  measure.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-family:Inter,sans-serif;font-weight:300;letter-spacing:0.04em;';
+  document.body.appendChild(measure);
+
+  shuffled.forEach((f) => {
+    const el = document.createElement('span');
+    el.className = 'feature-word';
+    el.textContent = f.text;
+    el.style.fontSize = f.size;
+    el.style.color = f.color;
+
+    // Measure
+    measure.style.fontSize = f.size;
+    measure.textContent = f.text;
+    const tw = measure.offsetWidth + 12;
+    const th = measure.offsetHeight + 4;
+
+    // Try to find non-overlapping position
+    let placed = false;
+    for (let tries = 0; tries < 120; tries++) {
+      const x = margin + Math.random() * (W - margin * 2 - tw);
+      const y = margin + Math.random() * (H - margin * 2 - th);
+      const pad = 6;
+      const candidate = { x: x - pad, y: y - pad, w: tw + pad * 2, h: th + pad * 2 };
+
+      let overlap = false;
+      for (const r of rects) {
+        if (candidate.x < r.x + r.w && candidate.x + candidate.w > r.x &&
+            candidate.y < r.y + r.h && candidate.y + candidate.h > r.y) {
+          overlap = true;
+          break;
+        }
+      }
+
+      if (!overlap) {
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        rects.push(candidate);
+        cloud.appendChild(el);
+        placed = true;
+        break;
+      }
+    }
+
+    // If couldn't place (screen too small), skip it
+    if (!placed) return;
+  });
+
+  document.body.removeChild(measure);
+}
+
+// Orb
+function startOrb() {
+  const c = document.getElementById('orb-canvas');
+  c.classList.add('show');
+  const ctx = c.getContext('2d');
+  let start = null;
+  function draw(ts) {
+    if (!start) start = ts;
+    const t = (ts - start) / 1000;
+    ctx.clearRect(0, 0, 120, 120);
+    const cx = 60, cy = 60, breathe = 1 + Math.sin(t * 1.4) * 0.08, orbR = 14 * breathe;
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50 * breathe);
+    halo.addColorStop(0, 'rgba(20,212,232,0.18)'); halo.addColorStop(0.4, 'rgba(18,181,200,0.06)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, 120, 120);
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+    core.addColorStop(0, 'rgba(200,255,255,0.95)'); core.addColorStop(0.3, 'rgba(20,212,232,0.7)'); core.addColorStop(0.7, 'rgba(10,140,160,0.3)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, orbR, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const ph = ((t / 2.8) + i * 0.33) % 1, r = ph * 50, op = (1 - ph * ph) * 0.45;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(18,181,200,${op})`; ctx.lineWidth = 1 - ph * 0.6; ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+async function run() {
+  placeFeatures();
+
+  // 1. "What can I do?" hero
+  await wait(400);
+  document.getElementById('hero-title').classList.add('show');
+  await wait(2000);
+  document.getElementById('hero-title').style.transition = 'opacity 0.6s ease';
+  document.getElementById('hero-title').classList.remove('show');
+  await wait(800);
+
+  // 2. Feature cloud explodes in
+  const cloud = document.getElementById('feature-cloud');
+  cloud.classList.add('show');
+  const words = cloud.querySelectorAll('.feature-word');
+
+  // Stagger them in — fast bursts
+  for (let i = 0; i < words.length; i++) {
+    await wait(80 + Math.random() * 60);
+    words[i].classList.add('show');
+  }
+
+  // Hold for a moment
+  await wait(3000);
+
+  // 3. Fade out cloud
+  cloud.classList.add('fadeout');
+  await wait(1400);
+
+  // 4. Closing message
+  const closing = document.getElementById('closing');
+  closing.style.display = 'flex';
+  startOrb();
+
+  await wait(500);
+  document.getElementById('cl-1').style.opacity = '1';
+  await wait(3000);
+  document.getElementById('cl-2').style.opacity = '1';
+  await wait(3000);
+  document.getElementById('cl-3').style.opacity = '1';
+  await wait(2000);
+  document.getElementById('choices').classList.add('show');
+}
+
+window.addEventListener('load', () => setTimeout(run, 300));
+</script>
+</body>
+</html>

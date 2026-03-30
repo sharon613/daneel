@@ -592,7 +592,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
 }
 
 function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) => void }) {
-  const [phase, setPhase] = useState<'hero'|'cloud'|'closing'>('hero');
+  const [phase, setPhase] = useState<'hero'|'cloud'|'cloudFade'|'closing'>('hero');
   const [step, setStep] = useState(0);
   const cloudRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -616,9 +616,12 @@ function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) 
         const t = setTimeout(() => setStep(s => s + 1), 60 + Math.random() * 40);
         return () => clearTimeout(t);
       } else {
-        const t = setTimeout(() => { setPhase('closing'); setStep(0); }, 3000);
+        const t = setTimeout(() => { setPhase('cloudFade'); setStep(0); }, 3000);
         return () => clearTimeout(t);
       }
+    } else if (phase === 'cloudFade') {
+      const t = setTimeout(() => { setPhase('closing'); setStep(0); }, 1400);
+      return () => clearTimeout(t);
     } else if (phase === 'closing') {
       if (step < 4) { // 0=orb, 1=line1, 2=line2, 3=line3+choices
         const delays = [500, 3000, 3000, 2000];
@@ -686,9 +689,9 @@ function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) 
     );
   }
 
-  if (phase === 'cloud') {
+  if (phase === 'cloud' || phase === 'cloudFade') {
     return (
-      <div style={{position:'fixed',inset:0,zIndex:20,pointerEvents:'none',opacity:1,transition:'opacity 0.8s ease'}}>
+      <div style={{position:'fixed',inset:0,zIndex:20,pointerEvents:'none',opacity:phase==='cloudFade'?0:1,transition:'opacity 1.2s ease'}}>
         {data.features.map((f, i) => (
           <span key={i} style={{
             position:'absolute',

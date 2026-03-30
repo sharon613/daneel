@@ -7,7 +7,7 @@ type TextStyle     = 'hero' | 'big' | 'mid' | 'small' | 'whisper' | 'teal' | 'gl
 type AmbientEffect = 'energy-pulse' | 'calm' | 'breathe' | 'awaken';
 type ManifestConcept = 'presence' | 'memory' | 'network' | 'flow' | 'everywhere' | 'speed' | 'deep' | 'listening';
 
-type CinematicLine = { content: string; style: TextStyle; hold?: number; stack?: boolean };
+type CinematicLine = { content: string; style: TextStyle; hold?: number; stack?: boolean; fadeIn?: boolean };
 type CinematicAfter = { type: string; items?: string[]; placeholder?: string; content?: string; style?: string };
 
 type DaneelElement =
@@ -414,11 +414,13 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
       return;
     }
     const line = lines[idx];
+    // If we hit a stack line, stop advancing — the stack renderer handles everything
+    if (line.stack) return;
     const tIn  = setTimeout(() => setVis(true), 80);
     const hold = line.hold ?? 2400;
     const tOut = setTimeout(() => {
       setVis(false);
-      const gap = line.stack ? 300 : 900;
+      const gap = 900;
       setTimeout(() => setIdx(i => i + 1), gap);
     }, hold);
     return () => { clearTimeout(tIn); clearTimeout(tOut); };
@@ -468,24 +470,87 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
   const isHero  = line.style === 'hero';
   const isStack = !!line.stack;
 
-  // Stack mode: show all prior stack lines (locked) + current fading in
+  // All stack lines in this sequence
+  const allStackLines = lines.filter(l => l.stack);
+
+  // Stack mode: render entire finale as one block with CSS-timed fade-ins
+  // Once we hit the first stack line, show everything — no more idx stepping
   if (isStack) {
+    // "I AM" label from the first stack line's content (extract the span label)
+    const firstContent = allStackLines[0]?.content || '';
+    const labelMatch = firstContent.match(/<span[^>]*>([^<]*)<\/span>/);
+    const labelText = labelMatch ? labelMatch[1] : '';
+    // Strip the label span from first line content for display
+    const firstClean = firstContent.replace(/<span[^>]*display:block[^>]*>[^<]*<\/span>/, '');
+
     return (
       <div style={{ position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:20, pointerEvents:'none' }}>
         <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:'0.05em' }}>
-          {stackedLines.map((sl, i) => (
-            <p key={i} style={stackStyle}
-              // eslint-disable-next-line react/no-danger
-              dangerouslySetInnerHTML={{ __html: sl.content }} />
-          ))}
-          <p style={{ ...stackStyle,
-            opacity: vis ? 1 : 0,
-            transform: vis ? 'translateY(0)' : 'translateY(16px)',
-            transition: 'opacity 0.8s ease, transform 0.8s ease',
-          }}
-            // eslint-disable-next-line react/no-danger
-            dangerouslySetInnerHTML={{ __html: line.content }} />
+          {/* "I AM" / "אני" label */}
+          {labelText && (
+            <p style={{
+              fontFamily: "'Inter',system-ui,sans-serif",
+              fontSize: 'clamp(0.65rem, 1.2vw, 0.85rem)',
+              fontWeight: 300,
+              letterSpacing: '0.3em',
+              color: 'rgba(255,255,255,0.35)',
+              marginBottom: '0.6em',
+              animation: 'stackFadeIn 0.8s ease forwards',
+              animationDelay: '0s',
+              opacity: 0,
+            }}>{labelText}</p>
+          )}
+          {/* Stack lines — each fades in with 1s delay */}
+          {allStackLines.map((sl, i) => {
+            const content = i === 0 ? firstClean : sl.content;
+            return (
+              <p key={i} style={{
+                ...stackStyle,
+                minHeight: '1.15em',
+                opacity: 0,
+                animation: 'stackFadeIn 1.2s ease forwards',
+                animationDelay: `${0.5 + i * 1.0}s`,
+              }}
+                // eslint-disable-next-line react/no-danger
+                dangerouslySetInnerHTML={{ __html: content }} />
+            );
+          })}
+          {/* After elements — fade in after all stack lines */}
+          {after.map((el, i) => {
+            if (el.type === 'text' && el.content)
+              return <p key={`after-${i}`} style={{
+                ...TEXT_STYLES[(el.style as TextStyle) || 'teal'],
+                fontFamily: "'Inter',system-ui,sans-serif",
+                margin: '1.8em 0 0.6em 0',
+                textAlign: 'center',
+                opacity: 0,
+                animation: 'stackFadeIn 1s ease forwards',
+                animationDelay: `${0.5 + allStackLines.length * 1.0 + 0.5}s`,
+              }}
+                // eslint-disable-next-line react/no-danger
+                dangerouslySetInnerHTML={{ __html: el.content }} />;
+            if (el.type === 'input')
+              return <div key={`after-${i}`} style={{
+                opacity: 0,
+                animation: 'stackFadeIn 1s ease forwards',
+                animationDelay: `${0.5 + allStackLines.length * 1.0 + 1.0}s`,
+                pointerEvents: 'auto',
+              }}>
+                <InputEl placeholder={el.placeholder || 'tell me…'} onSubmit={onSubmit} onVoice={onVoice} onTyping={onTyping} />
+              </div>;
+            if (el.type === 'choices' && el.items)
+              return <div key={`after-${i}`} style={{
+                opacity: 0,
+                animation: 'stackFadeIn 1s ease forwards',
+                animationDelay: `${0.5 + allStackLines.length * 1.0 + 1.0}s`,
+                pointerEvents: 'auto',
+              }}>
+                <ChoicesEl items={el.items} onChoose={onChoose} />
+              </div>;
+            return null;
+          })}
         </div>
+        <style>{`@keyframes stackFadeIn { from { opacity: 0; } to { opacity: 1; } }`}</style>
       </div>
     );
   }

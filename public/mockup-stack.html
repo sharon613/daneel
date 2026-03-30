@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stack Mockup — Fade In</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.finale-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+}
+
+.label {
+  font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 0.6em;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.label.show { opacity: 1; }
+
+.stack-line {
+  font-size: clamp(2.8rem, 6.5vw, 5.5rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  color: #FFFFFF;
+  min-height: 1.15em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.stack-line.show { opacity: 1; }
+
+.teal { color: #14D4E8; }
+
+.after {
+  margin-top: 2.5em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.8em;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.after.show { opacity: 1; }
+
+.after-text {
+  font-size: clamp(0.9rem, 1.8vw, 1.2rem);
+  font-weight: 300;
+  color: rgba(148,163,184,0.7);
+  letter-spacing: 0.06em;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.input-row input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(20,212,232,0.4);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 8px 4px;
+  width: 220px;
+  outline: none;
+}
+.input-row input::placeholder { color: rgba(148,163,184,0.4); }
+
+.input-row button {
+  background: transparent;
+  border: none;
+  color: #14D4E8;
+  font-family: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.replay {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.4);
+  color: #14D4E8;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.replay:hover { background: rgba(20,212,232,0.08); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="stage">
+  <div class="finale-block">
+    <div class="label" id="label-iam">I AM</div>
+    <div class="stack-line" id="line-proactive"><span class="teal">P</span>roactive.</div>
+    <div class="stack-line" id="line-present"><span class="teal">P</span>resent.</div>
+    <div class="stack-line" id="line-intelligence"><span class="teal">I</span>ntelligence.</div>
+    <div class="after" id="after-section">
+      <div class="after-text">What do I call you?</div>
+      <div class="input-row">
+        <input type="text" placeholder="my name is…" />
+        <span style="color:rgba(148,163,184,0.3)">○</span>
+        <button>send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="replay" onclick="runAnimation()">↺ replay</button>
+
+<script>
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function runAnimation() {
+  const label = document.getElementById('label-iam');
+  const lineP = document.getElementById('line-proactive');
+  const linePr = document.getElementById('line-present');
+  const lineI = document.getElementById('line-intelligence');
+  const after = document.getElementById('after-section');
+
+  // Reset
+  label.classList.remove('show');
+  lineP.classList.remove('show');
+  linePr.classList.remove('show');
+  lineI.classList.remove('show');
+  after.classList.remove('show');
+
+  await wait(600);
+
+  // "I AM" label
+  label.classList.add('show');
+  await wait(800);
+
+  // "Proactive." fades in at its fixed position
+  lineP.classList.add('show');
+  await wait(1000);
+
+  // "Present." fades in at its fixed position
+  linePr.classList.add('show');
+  await wait(1000);
+
+  // "Intelligence." fades in at its fixed position
+  lineI.classList.add('show');
+  await wait(1500);
+
+  // "What do I call you?" + input
+  after.classList.add('show');
+}
+
+window.addEventListener('load', () => setTimeout(runAnimation, 400));
+</script>
+</body>
+</html>

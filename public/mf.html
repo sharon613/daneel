@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finale Mockup</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fixed block — all 4 lines anchored together in center */
+.finale-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+  /* vertically centered */
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Line 9: "I AM NOT" label + "Not artificial." */
+.not-artificial-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1.4em;
+}
+
+.label {
+  font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 0.3em;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.label.show { opacity: 1; }
+
+.not-artificial {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 200;
+  color: #FFFFFF;
+  letter-spacing: 0.04em;
+  min-height: 1.2em; /* reserve space */
+}
+
+/* Lines 10–12: stack */
+.iam-label-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stack-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+}
+
+.stack-line {
+  font-size: clamp(2.8rem, 6.5vw, 5.5rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  color: #FFFFFF;
+  min-height: 1.15em; /* FIXED height — no jumping */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.teal { color: #14D4E8; }
+
+/* Cursor blink */
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 0.8em;
+  background: #14D4E8;
+  margin-left: 2px;
+  animation: blink 0.7s step-end infinite;
+  vertical-align: middle;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* Replay button */
+.replay {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.4);
+  color: #14D4E8;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.replay:hover { background: rgba(20,212,232,0.08); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="stage">
+  <div class="finale-block">
+
+    <!-- Line 9: fixed position, typed in -->
+    <div class="not-artificial-group">
+      <div class="label" id="label-not">I AM NOT</div>
+      <div class="not-artificial" id="not-artificial-text"></div>
+    </div>
+
+    <!-- Label for stack -->
+    <div class="iam-label-group">
+      <div class="label" id="label-iam">I AM</div>
+      <div class="stack-lines">
+        <!-- Each line has fixed height — text typed in, no jumping -->
+        <div class="stack-line" id="line-proactive"></div>
+        <div class="stack-line" id="line-present"></div>
+        <div class="stack-line" id="line-intelligence"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<button class="replay" onclick="runAnimation()">↺ replay</button>
+
+<script>
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function makeSpan(char, isTeal) {
+  const s = document.createElement('span');
+  s.textContent = char;
+  if (isTeal) s.style.color = '#14D4E8';
+  return s;
+}
+
+async function typeInto(el, text, firstCharTeal, speedMs = 55) {
+  el.innerHTML = '';
+  // Add cursor
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor';
+  el.appendChild(cursor);
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const isTeal = (i === 0 && firstCharTeal);
+    const span = makeSpan(char, isTeal);
+    el.insertBefore(span, cursor);
+    await wait(speedMs);
+  }
+  // Remove cursor after done
+  cursor.remove();
+}
+
+async function runAnimation() {
+  // Reset all
+  const labelNot       = document.getElementById('label-not');
+  const labelIam       = document.getElementById('label-iam');
+  const notArtificial  = document.getElementById('not-artificial-text');
+  const lineProactive  = document.getElementById('line-proactive');
+  const linePresent    = document.getElementById('line-present');
+  const lineIntelligence = document.getElementById('line-intelligence');
+
+  labelNot.classList.remove('show');
+  labelIam.classList.remove('show');
+  notArtificial.innerHTML = '';
+  lineProactive.innerHTML = '';
+  linePresent.innerHTML = '';
+  lineIntelligence.innerHTML = '';
+
+  await wait(400);
+
+  // Show "I AM NOT" label
+  labelNot.classList.add('show');
+  await wait(500);
+
+  // Type "Not artificial." — no teal first letter
+  await typeInto(notArtificial, 'Not artificial.', false, 60);
+  await wait(1200); // pause
+
+  // Show "I AM" label
+  labelIam.classList.add('show');
+  await wait(400);
+
+  // Type "Proactive." — P is teal
+  await typeInto(lineProactive, 'Proactive.', true, 55);
+  await wait(900); // pause
+
+  // Type "Present." — P is teal
+  await typeInto(linePresent, 'Present.', true, 55);
+  await wait(900); // pause
+
+  // Type "Intelligence." — I is teal
+  await typeInto(lineIntelligence, 'Intelligence.', true, 55);
+  await wait(2800); // hold at end
+}
+
+// Auto-run on load
+window.addEventListener('load', () => setTimeout(runAnimation, 600));
+</script>
+</body>
+</html>

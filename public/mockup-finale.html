@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finale Mockup</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+}
+
+.finale-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.label {
+  font-size: clamp(0.65rem, 1.2vw, 0.85rem);
+  font-weight: 300;
+  letter-spacing: 0.3em;
+  color: rgba(255,255,255,0.35);
+  margin-bottom: 0.5em;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.label.show { opacity: 1; }
+
+.stack-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.05em;
+}
+
+.stack-line {
+  font-size: clamp(2.8rem, 6.5vw, 5.5rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  color: #FFFFFF;
+  min-height: 1.15em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+
+.stack-line.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stack-line .first-letter {
+  color: #14D4E8;
+}
+
+.replay {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.4);
+  color: #14D4E8;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.replay:hover { background: rgba(20,212,232,0.08); }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="finale-block">
+  <div class="label" id="label-iam">I AM</div>
+  <div class="stack-lines">
+    <div class="stack-line" id="line-proactive"><span class="first-letter">P</span>roactive.</div>
+    <div class="stack-line" id="line-present"><span class="first-letter">P</span>resent.</div>
+    <div class="stack-line" id="line-intelligence"><span class="first-letter">I</span>ntelligence.</div>
+  </div>
+</div>
+
+<button class="replay" onclick="runAnimation()">↺ replay</button>
+
+<script>
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function runAnimation() {
+  const labelIam = document.getElementById('label-iam');
+  const lines = [
+    document.getElementById('line-proactive'),
+    document.getElementById('line-present'),
+    document.getElementById('line-intelligence'),
+  ];
+
+  // Reset
+  labelIam.classList.remove('show');
+  lines.forEach(l => l.classList.remove('show'));
+
+  await wait(600);
+
+  // "I AM" fades in
+  labelIam.classList.add('show');
+  await wait(1000);
+
+  // "Proactive." fades in
+  lines[0].classList.add('show');
+  await wait(1000);
+
+  // "Present." fades in
+  lines[1].classList.add('show');
+  await wait(1000);
+
+  // "Intelligence." fades in
+  lines[2].classList.add('show');
+}
+
+window.addEventListener('load', () => setTimeout(runAnimation, 400));
+</script>
+</body>
+</html>

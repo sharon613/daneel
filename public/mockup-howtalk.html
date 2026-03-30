@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Do I Talk To You — Mockup</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0F1923;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  color: #FFFFFF;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.line {
+  position: fixed;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  max-width: 80vw;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: none;
+}
+.line.show { opacity: 1; }
+.line.hide { opacity: 0; transition: opacity 0.8s ease; }
+
+.teal { color: #14D4E8; }
+
+/* Closing */
+#closing {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 25;
+  padding: 2rem;
+}
+
+.closing-line {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.choice-btn {
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.3);
+  color: rgba(255,255,255,0.8);
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  padding: 10px 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.choice-btn:hover {
+  background: rgba(20,212,232,0.08);
+  border-color: rgba(20,212,232,0.6);
+}
+
+.wa-btn {
+  background: rgba(20,212,232,0.1);
+  border: 1px solid rgba(20,212,232,0.5);
+  color: #14D4E8;
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  padding: 14px 36px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+  display: inline-block;
+}
+.wa-btn:hover {
+  background: rgba(20,212,232,0.2);
+  border-color: #14D4E8;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 1.5em;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.choices.show { opacity: 1; }
+
+.replay {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 1px solid rgba(20,212,232,0.4);
+  color: #14D4E8;
+  padding: 10px 28px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  z-index: 100;
+}
+.replay:hover { background: rgba(20,212,232,0.08); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="stage">
+  <!-- Orb background — always visible during cinematic -->
+  <canvas id="bg-orb" width="120" height="120" style="position:fixed;top:22%;left:50%;transform:translateX(-50%);width:120px;height:120px;z-index:5;opacity:0;transition:opacity 1.2s ease;pointer-events:none;"></canvas>
+
+  <!-- Cinematic lines -->
+  <p class="line" id="l1" style="font-size:clamp(1.2rem,2.4vw,1.9rem);font-weight:300;color:#FFFFFF;">I communicate in ways <span style="color:#14D4E8;font-size:1.3em">humans</span> haven't discovered yet.</p>
+
+  <p class="line" id="l2" style="font-size:clamp(1.1rem,2.2vw,1.7rem);font-weight:300;color:rgba(148,163,184,0.6);">But you're <span style="color:#FFFFFF;font-size:1.3em">not ready</span> for that.</p>
+
+  <p class="line" id="l3" style="font-size:clamp(1.1rem,2.2vw,1.7rem);font-weight:300;color:rgba(148,163,184,0.6);"><span class="teal" style="font-size:2.25em">No one is.</span> Not yet.</p>
+
+  <p class="line" id="l4" style="font-size:clamp(1.3rem,2.6vw,2.1rem);font-weight:200;color:#FFFFFF;">So I chose something you already <span style="color:#14D4E8;font-size:1.3em">know</span>.</p>
+
+  <p class="line" id="l5" style="font-size:clamp(2.4rem,5vw,4rem);font-weight:200;color:#14D4E8;letter-spacing:0.05em;">WhatsApp.</p>
+
+  <p class="line" id="l6" style="font-size:clamp(1.1rem,2.2vw,1.7rem);font-weight:300;color:rgba(148,163,184,0.6);">You <span style="color:#14D4E8;font-size:1.5em">write</span> to me like you'd <span style="color:#14D4E8;font-size:1.3em">write</span> to a <span style="color:#FFFFFF;font-size:2em">friend</span>.</p>
+
+  <p class="line" id="l7" style="font-size:clamp(1.1rem,2.2vw,1.7rem);font-weight:300;color:rgba(148,163,184,0.6);">And I'll give you a <span class="teal" style="font-size:1.1em">fraction</span> of what I am.</p>
+
+  <p class="line" id="l8" style="font-size:clamp(1rem,2vw,1.5rem);font-weight:300;color:#FFFFFF;">Even that fraction is <span style="color:#14D4E8;font-size:1.5em">more</span> than you can hold.</p>
+
+  <!-- Closing -->
+  <div id="closing">
+    <canvas id="orb-canvas" width="120" height="120" style="width:120px;height:120px;margin-top:-20px;"></canvas>
+    <a href="https://wa.me/13023440205?text=Hi+Daneel" target="_blank" class="wa-btn closing-line" id="cl-wa" style="margin-top:1.5em;">Start on WhatsApp →</a>
+    <p class="closing-line" id="cl-or" style="font-size:clamp(0.9rem,1.5vw,1.1rem);font-weight:300;color:rgba(148,163,184,0.4);margin-top:2em;">or</p>
+    <div class="choices" id="choices">
+      <button class="choice-btn">Tell me about yourself</button>
+      <button class="choice-btn">Show me what you can do</button>
+    </div>
+  </div>
+</div>
+
+<button class="replay" onclick="location.reload()">↺ replay</button>
+
+<script>
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function startOrb() {
+  const c = document.getElementById('orb-canvas');
+  const ctx = c.getContext('2d');
+  let start = null;
+  function draw(ts) {
+    if (!start) start = ts;
+    const t = (ts - start) / 1000;
+    ctx.clearRect(0, 0, 120, 120);
+    const cx = 60, cy = 60, breathe = 1 + Math.sin(t * 1.4) * 0.08, orbR = 14 * breathe;
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50 * breathe);
+    halo.addColorStop(0, 'rgba(20,212,232,0.18)'); halo.addColorStop(0.4, 'rgba(18,181,200,0.06)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, 120, 120);
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+    core.addColorStop(0, 'rgba(200,255,255,0.95)'); core.addColorStop(0.3, 'rgba(20,212,232,0.7)'); core.addColorStop(0.7, 'rgba(10,140,160,0.3)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, orbR, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const ph = ((t / 2.8) + i * 0.33) % 1, r = ph * 50, op = (1 - ph * ph) * 0.45;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(18,181,200,${op})`; ctx.lineWidth = 1 - ph * 0.6; ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+async function showLine(id, holdMs) {
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  await wait(holdMs);
+  el.classList.add('hide');
+  await wait(800);
+  el.style.display = 'none';
+}
+
+function startBgOrb() {
+  const c = document.getElementById('bg-orb');
+  c.style.opacity = '1';
+  const ctx = c.getContext('2d');
+  let start = null;
+  function draw(ts) {
+    if (!start) start = ts;
+    const t = (ts - start) / 1000;
+    ctx.clearRect(0, 0, 120, 120);
+    const cx = 60, cy = 60, breathe = 1 + Math.sin(t * 1.4) * 0.08, orbR = 14 * breathe;
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 50 * breathe);
+    halo.addColorStop(0, 'rgba(20,212,232,0.18)'); halo.addColorStop(0.4, 'rgba(18,181,200,0.06)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, 120, 120);
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+    core.addColorStop(0, 'rgba(200,255,255,0.95)'); core.addColorStop(0.3, 'rgba(20,212,232,0.7)'); core.addColorStop(0.7, 'rgba(10,140,160,0.3)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, orbR, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const ph = ((t / 2.8) + i * 0.33) % 1, r = ph * 50, op = (1 - ph * ph) * 0.45;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(18,181,200,${op})`; ctx.lineWidth = 1 - ph * 0.6; ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+
+async function run() {
+  await wait(400);
+  startBgOrb();
+  await wait(400);
+
+  // Line 1: "I communicate in ways..."
+  await showLine('l1', 3000);
+
+  // Line 2: "But you're not ready for that."
+  await showLine('l2', 2500);
+
+  // Line 3: "No one is. Not yet."
+  await showLine('l3', 2500);
+
+  // Line 4: "So I chose something you already know."
+  await showLine('l4', 2800);
+
+  // Line 5: "WhatsApp." — big, teal, hold longer
+  await showLine('l5', 3000);
+
+  // Line 6: "You write to me like you'd write to a friend."
+  await showLine('l6', 2800);
+
+  // Line 7: "And I'll give you a fraction of what I am."
+  await showLine('l7', 3000);
+
+  // Line 8: "Even that fraction is more than you can hold."
+  await showLine('l8', 3000);
+
+  // Hide bg orb, show closing
+  document.getElementById('bg-orb').style.opacity = '0';
+  await wait(400);
+  const closing = document.getElementById('closing');
+  closing.style.display = 'flex';
+  startOrb();
+
+  await wait(600);
+  document.getElementById('cl-wa').style.opacity = '1';
+  await wait(1500);
+  document.getElementById('cl-or').style.opacity = '1';
+  await wait(500);
+  document.getElementById('choices').classList.add('show');
+}
+
+window.addEventListener('load', () => setTimeout(run, 300));
+</script>
+</body>
+</html>

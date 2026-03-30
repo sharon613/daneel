@@ -10,11 +10,14 @@ type ManifestConcept = 'presence' | 'memory' | 'network' | 'flow' | 'everywhere'
 type CinematicLine = { content: string; style: TextStyle; hold?: number; stack?: boolean; fadeIn?: boolean };
 type CinematicAfter = { type: string; items?: string[]; placeholder?: string; content?: string; style?: string };
 
+type RevealData = { name: string; subtitle: string; infoLines: string[]; ask: string; choices: string[] };
+
 type DaneelElement =
   | { id: string; type: 'text';      content: string; style: TextStyle; offset: number }
   | { id: string; type: 'visual';    html: string; }
   | { id: string; type: 'choices';   items: string[] }
-  | { id: string; type: 'cinematic'; lines: CinematicLine[]; after: CinematicAfter[] };
+  | { id: string; type: 'cinematic'; lines: CinematicLine[]; after: CinematicAfter[] }
+  | { id: string; type: 'reveal';    data: RevealData };
 
 interface ThemeVars    { background?: string; accent?: string; text?: string; }
 interface VisitorCtx   { time_local: string; timezone: string; device: string; language: string; screen: string; visit_number: number; last_action: string | null; seconds_on_page: number; }
@@ -573,6 +576,162 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
   );
 }
 
+function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [step, setStep] = useState(0); // 0=orb, then 1=greet, 2=subtitle, 3..N=info lines, N+1=ask, N+2=choices
+
+  const totalSteps = 2 + data.infoLines.length + 1 + 1; // greet + subtitle + infos + ask + choices
+
+  useEffect(() => {
+    // Orb animation
+    const c = canvasRef.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    let raf: number;
+    let start: number | null = null;
+
+    function draw(ts: number) {
+      if (!start) start = ts;
+      const t = (ts - start) / 1000;
+      ctx!.clearRect(0, 0, 120, 120);
+      const cx = 60, cy = 60;
+      const breathe = 1 + Math.sin(t * 1.4) * 0.08;
+      const orbR = 14 * breathe;
+
+      const halo = ctx!.createRadialGradient(cx, cy, 0, cx, cy, 50 * breathe);
+      halo.addColorStop(0, 'rgba(20,212,232,0.18)');
+      halo.addColorStop(0.4, 'rgba(18,181,200,0.06)');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx!.fillStyle = halo;
+      ctx!.fillRect(0, 0, 120, 120);
+
+      const core = ctx!.createRadialGradient(cx, cy, 0, cx, cy, orbR);
+      core.addColorStop(0, 'rgba(200,255,255,0.95)');
+      core.addColorStop(0.3, 'rgba(20,212,232,0.7)');
+      core.addColorStop(0.7, 'rgba(10,140,160,0.3)');
+      core.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx!.fillStyle = core;
+      ctx!.beginPath();
+      ctx!.arc(cx, cy, orbR, 0, Math.PI * 2);
+      ctx!.fill();
+
+      for (let i = 0; i < 3; i++) {
+        const phase = ((t / 2.8) + i * 0.33) % 1;
+        const r = phase * 50;
+        const op = (1 - phase * phase) * 0.45;
+        ctx!.beginPath();
+        ctx!.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx!.strokeStyle = `rgba(18,181,200,${op})`;
+        ctx!.lineWidth = 1 - phase * 0.6;
+        ctx!.stroke();
+      }
+      raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    // Stagger reveal: each step 600ms apart
+    if (step >= totalSteps) return;
+    const t = setTimeout(() => setStep(s => s + 1), 600);
+    return () => clearTimeout(t);
+  }, [step, totalSteps]);
+
+  const fadeStyle = (visible: boolean): React.CSSProperties => ({
+    opacity: visible ? 1 : 0,
+    transition: 'opacity 1s ease',
+  });
+
+  return (
+    <div style={{ position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:20 }}>
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:0, maxWidth:'80vw' }}>
+        {/* Orb */}
+        <canvas ref={canvasRef} width={120} height={120} style={{ width:120, height:120, marginBottom:'1.2em', ...fadeStyle(step >= 0) }} />
+
+        {/* Greeting */}
+        <p style={{
+          fontFamily: "'Inter',system-ui,sans-serif",
+          fontSize: 'clamp(2rem, 4vw, 3.2rem)',
+          fontWeight: 200,
+          letterSpacing: '0.03em',
+          color: '#FFFFFF',
+          marginBottom: '0.1em',
+          textAlign: 'center',
+          ...fadeStyle(step >= 1),
+        }}>{data.name}. Nice to meet you.</p>
+
+        {/* Subtitle */}
+        <p style={{
+          fontFamily: "'Inter',system-ui,sans-serif",
+          fontSize: 'clamp(0.85rem, 1.5vw, 1.1rem)',
+          fontWeight: 300,
+          color: 'rgba(148,163,184,0.6)',
+          letterSpacing: '0.05em',
+          marginBottom: '2em',
+          textAlign: 'center',
+          ...fadeStyle(step >= 2),
+        }}>{data.subtitle}</p>
+
+        {/* Info lines */}
+        {data.infoLines.map((line, i) => (
+          <p key={i} style={{
+            fontFamily: "'Inter',system-ui,sans-serif",
+            fontSize: 'clamp(0.8rem, 1.3vw, 1rem)',
+            fontWeight: 300,
+            color: '#14D4E8',
+            letterSpacing: '0.06em',
+            lineHeight: 2,
+            textAlign: 'center',
+            margin: 0,
+            ...fadeStyle(step >= 3 + i),
+          }}>{line}</p>
+        ))}
+
+        {/* Ask */}
+        <p style={{
+          fontFamily: "'Inter',system-ui,sans-serif",
+          fontSize: 'clamp(0.95rem, 1.6vw, 1.15rem)',
+          fontWeight: 300,
+          color: 'rgba(148,163,184,0.7)',
+          letterSpacing: '0.04em',
+          marginTop: '2em',
+          marginBottom: '1.2em',
+          textAlign: 'center',
+          ...fadeStyle(step >= 3 + data.infoLines.length),
+        }}>{data.ask}</p>
+
+        {/* Choices */}
+        <div style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 12,
+          justifyContent: 'center',
+          ...fadeStyle(step >= 3 + data.infoLines.length + 1),
+          pointerEvents: step >= 3 + data.infoLines.length + 1 ? 'auto' : 'none',
+        }}>
+          {data.choices.map((c, i) => (
+            <button key={i} onClick={() => onChoose(c)} style={{
+              background: 'transparent',
+              border: '1px solid rgba(20,212,232,0.3)',
+              color: 'rgba(255,255,255,0.8)',
+              fontFamily: "'Inter',system-ui,sans-serif",
+              fontSize: 'clamp(0.75rem, 1.1vw, 0.9rem)',
+              fontWeight: 300,
+              letterSpacing: '0.06em',
+              padding: '10px 22px',
+              borderRadius: 4,
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}>{c}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function InputEl({ placeholder, onSubmit, onVoice, onTyping }: { placeholder: string; onSubmit: (t: string) => void; onVoice: () => void; onTyping?: () => void }) {
   const [value, setValue] = useState(''); const [vis, setVis] = useState(false); const [listening, setListening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -682,6 +841,15 @@ export default function DaneelCanvas() {
             i === 0 ? { ...l, opacity: 0.08 } : l
           ));
         }, 15000);
+      } else if (type === 'reveal') {
+        const data: RevealData = {
+          name: (obj.name as string) || '',
+          subtitle: (obj.subtitle as string) || '',
+          infoLines: (obj.infoLines as string[]) || [],
+          ask: (obj.ask as string) || '',
+          choices: (obj.choices as string[]) || [],
+        };
+        setElements(prev => [...prev, { id: nextId(), type: 'reveal', data }]);
       } else if (type === 'cinematic') {
         const lines = (obj.lines as CinematicLine[]) || [];
         const after = (obj.after as CinematicAfter[]) || [];
@@ -936,6 +1104,7 @@ export default function DaneelCanvas() {
             if (el.type === 'visual')    return <VisualEl  key={el.id} html={el.html} />;
             if (el.type === 'choices')   return <ChoicesEl key={el.id} items={el.items} onChoose={text => sendAction(`choice: ${text}`)} onSound={() => sound.current.chipClick()} />;
             if (el.type === 'cinematic') return <CinematicEl key={el.id} lines={el.lines} after={el.after} onChoose={text => sendAction(`choice: ${text}`)} onSubmit={text => sendAction(`user: ${text}`)} onVoice={() => sendAction('user: (voice)')} onTyping={sendTyping} />;
+            if (el.type === 'reveal') return <RevealEl key={el.id} data={el.data} onChoose={text => sendAction(`choice: ${text}`)} />;
             return null;
           })}
           {showInput && <InputEl key="input-field" placeholder={inputPlaceholder} onSubmit={text => sendAction(`user: ${text}`)} onVoice={() => sendAction('user: (voice input unavailable)')} onTyping={sendTyping} />}

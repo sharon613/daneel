@@ -11,6 +11,12 @@ type CinematicLine = { content: string; style: TextStyle; hold?: number; stack?:
 type CinematicAfter = { type: string; items?: string[]; placeholder?: string; content?: string; style?: string };
 
 type RevealData = { name: string; subtitle: string; infoLines: string[]; ask: string; choices: string[] };
+type HowTalkData = {
+  lines: { text: string; hold: number; hero?: boolean }[];
+  waLink: string;
+  waLabel: string;
+  choices: string[];
+};
 type ShowMeData = {
   heroText: string;
   features: string[];
@@ -32,7 +38,8 @@ type DaneelElement =
   | { id: string; type: 'cinematic'; lines: CinematicLine[]; after: CinematicAfter[] }
   | { id: string; type: 'reveal';    data: RevealData }
   | { id: string; type: 'story';     data: StoryData }
-  | { id: string; type: 'showme';    data: ShowMeData };
+  | { id: string; type: 'showme';    data: ShowMeData }
+  | { id: string; type: 'howtalk';   data: HowTalkData };
 
 interface ThemeVars    { background?: string; accent?: string; text?: string; }
 interface VisitorCtx   { time_local: string; timezone: string; device: string; language: string; screen: string; visit_number: number; last_action: string | null; seconds_on_page: number; }
@@ -587,6 +594,137 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: line.content }}
       />
+    </div>
+  );
+}
+
+function HowTalkEl({ data, onChoose }: { data: HowTalkData; onChoose: (t: string) => void }) {
+  const [phase, setPhase] = useState<'lines'|'closing'>('lines');
+  const [lineIdx, setLineIdx] = useState(-1); // -1 = not started
+  const [lineVis, setLineVis] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [closingStep, setClosingStep] = useState(0);
+
+  // BG orb during lines
+  useEffect(() => {
+    const c = bgCanvasRef.current; if (!c) return;
+    const ctx = c.getContext('2d'); if (!ctx) return;
+    let raf: number; let start: number|null = null;
+    function draw(ts: number) {
+      if (!start) start = ts; const t = (ts-start)/1000;
+      ctx!.clearRect(0,0,120,120); const cx=60,cy=60,b=1+Math.sin(t*1.4)*0.08,r=14*b;
+      const h=ctx!.createRadialGradient(cx,cy,0,cx,cy,50*b);
+      h.addColorStop(0,'rgba(20,212,232,0.18)');h.addColorStop(0.4,'rgba(18,181,200,0.06)');h.addColorStop(1,'rgba(0,0,0,0)');
+      ctx!.fillStyle=h;ctx!.fillRect(0,0,120,120);
+      const co=ctx!.createRadialGradient(cx,cy,0,cx,cy,r);
+      co.addColorStop(0,'rgba(200,255,255,0.95)');co.addColorStop(0.3,'rgba(20,212,232,0.7)');co.addColorStop(0.7,'rgba(10,140,160,0.3)');co.addColorStop(1,'rgba(0,0,0,0)');
+      ctx!.fillStyle=co;ctx!.beginPath();ctx!.arc(cx,cy,r,0,Math.PI*2);ctx!.fill();
+      for(let i=0;i<3;i++){const p=((t/2.8)+i*0.33)%1,rr=p*50,op=(1-p*p)*0.45;
+      ctx!.beginPath();ctx!.arc(cx,cy,rr,0,Math.PI*2);ctx!.strokeStyle=`rgba(18,181,200,${op})`;ctx!.lineWidth=1-p*0.6;ctx!.stroke();}
+      raf=requestAnimationFrame(draw);
+    }
+    raf=requestAnimationFrame(draw); return ()=>cancelAnimationFrame(raf);
+  }, []);
+
+  // Line sequencer
+  useEffect(() => {
+    if (phase !== 'lines') return;
+    if (lineIdx === -1) {
+      const t = setTimeout(() => { setLineIdx(0); setLineVis(true); }, 600);
+      return () => clearTimeout(t);
+    }
+    if (lineIdx >= data.lines.length) {
+      setPhase('closing'); return;
+    }
+    // Hold then fade out
+    const hold = data.lines[lineIdx].hold || 2500;
+    const t = setTimeout(() => {
+      setLineVis(false);
+      setTimeout(() => { setLineIdx(i => i + 1); setLineVis(true); }, 800);
+    }, hold);
+    return () => clearTimeout(t);
+  }, [phase, lineIdx, data.lines]);
+
+  // Closing orb
+  useEffect(() => {
+    if (phase !== 'closing') return;
+    const c = canvasRef.current; if (!c) return;
+    const ctx = c.getContext('2d'); if (!ctx) return;
+    let raf: number; let start: number|null = null;
+    function draw(ts: number) {
+      if (!start) start = ts; const t = (ts-start)/1000;
+      ctx!.clearRect(0,0,120,120); const cx=60,cy=60,b=1+Math.sin(t*1.4)*0.08,r=14*b;
+      const h=ctx!.createRadialGradient(cx,cy,0,cx,cy,50*b);
+      h.addColorStop(0,'rgba(20,212,232,0.18)');h.addColorStop(0.4,'rgba(18,181,200,0.06)');h.addColorStop(1,'rgba(0,0,0,0)');
+      ctx!.fillStyle=h;ctx!.fillRect(0,0,120,120);
+      const co=ctx!.createRadialGradient(cx,cy,0,cx,cy,r);
+      co.addColorStop(0,'rgba(200,255,255,0.95)');co.addColorStop(0.3,'rgba(20,212,232,0.7)');co.addColorStop(0.7,'rgba(10,140,160,0.3)');co.addColorStop(1,'rgba(0,0,0,0)');
+      ctx!.fillStyle=co;ctx!.beginPath();ctx!.arc(cx,cy,r,0,Math.PI*2);ctx!.fill();
+      for(let i=0;i<3;i++){const p=((t/2.8)+i*0.33)%1,rr=p*50,op=(1-p*p)*0.45;
+      ctx!.beginPath();ctx!.arc(cx,cy,rr,0,Math.PI*2);ctx!.strokeStyle=`rgba(18,181,200,${op})`;ctx!.lineWidth=1-p*0.6;ctx!.stroke();}
+      raf=requestAnimationFrame(draw);
+    }
+    raf=requestAnimationFrame(draw); return ()=>cancelAnimationFrame(raf);
+  }, [phase]);
+
+  // Closing stagger
+  useEffect(() => {
+    if (phase !== 'closing') return;
+    if (closingStep < 3) {
+      const delays = [600, 1500, 500];
+      const t = setTimeout(() => setClosingStep(s => s + 1), delays[closingStep]);
+      return () => clearTimeout(t);
+    }
+  }, [phase, closingStep]);
+
+  if (phase === 'lines') {
+    const line = data.lines[lineIdx];
+    const isHero = line?.hero;
+    return (
+      <div style={{position:'fixed',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:20,pointerEvents:'none'}}>
+        <canvas ref={bgCanvasRef} width={120} height={120} style={{position:'fixed',top:'22%',left:'50%',transform:'translateX(-50%)',width:120,height:120,opacity:1,transition:'opacity 1.2s ease'}} />
+        {lineIdx >= 0 && line && (
+          <p style={{
+            fontFamily:"'Inter',system-ui,sans-serif",
+            fontSize: isHero ? 'clamp(2.4rem,5vw,4rem)' : 'clamp(1.1rem,2.2vw,1.7rem)',
+            fontWeight: isHero ? 200 : 300,
+            color: isHero ? '#14D4E8' : 'rgba(148,163,184,0.6)',
+            letterSpacing: '0.04em', textAlign:'center', maxWidth:'80vw',
+            opacity: lineVis ? 1 : 0, transition: 'opacity 1.2s ease',
+          }}
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{__html: line.text}} />
+        )}
+      </div>
+    );
+  }
+
+  // Closing
+  return (
+    <div style={{position:'fixed',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:25,padding:'2rem'}}>
+      <canvas ref={canvasRef} width={120} height={120} style={{width:120,height:120,marginTop:-20,opacity:closingStep>=1?1:0,transition:'opacity 1s ease'}} />
+      <a href={data.waLink} target="_blank" rel="noopener noreferrer" style={{
+        background:'rgba(20,212,232,0.1)',border:'1px solid rgba(20,212,232,0.5)',color:'#14D4E8',
+        fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.1rem,1.8vw,1.4rem)',fontWeight:300,
+        letterSpacing:'0.06em',padding:'14px 36px',borderRadius:6,cursor:'pointer',textDecoration:'none',
+        display:'inline-block',marginTop:'1.5em',
+        opacity:closingStep>=1?1:0,transition:'opacity 1.2s ease',
+      }}>{data.waLabel}</a>
+      <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(0.9rem,1.5vw,1.1rem)',fontWeight:300,
+        color:'rgba(148,163,184,0.4)',marginTop:'2em',
+        opacity:closingStep>=2?1:0,transition:'opacity 0.8s ease',
+      }}>or</p>
+      <div style={{display:'flex',flexWrap:'wrap',gap:12,justifyContent:'center',marginTop:'1.5em',
+        opacity:closingStep>=3?1:0,transition:'opacity 0.8s ease',pointerEvents:closingStep>=3?'auto':'none'}}>
+        {data.choices.map((c,i) => (
+          <button key={i} onClick={()=>onChoose(c)} style={{
+            background:'transparent',border:'1px solid rgba(20,212,232,0.3)',color:'rgba(255,255,255,0.8)',
+            fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,1.5vw,1.2rem)',fontWeight:300,
+            letterSpacing:'0.06em',padding:'10px 22px',borderRadius:4,cursor:'pointer',
+          }}>{c}</button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -1154,6 +1292,14 @@ export default function DaneelCanvas() {
             i === 0 ? { ...l, opacity: 0.08 } : l
           ));
         }, 15000);
+      } else if (type === 'howtalk') {
+        const data: HowTalkData = {
+          lines: (obj.lines as { text: string; hold: number; hero?: boolean }[]) || [],
+          waLink: (obj.waLink as string) || '',
+          waLabel: (obj.waLabel as string) || '',
+          choices: (obj.choices as string[]) || [],
+        };
+        setElements(prev => [...prev, { id: nextId(), type: 'howtalk', data }]);
       } else if (type === 'showme') {
         const data: ShowMeData = {
           heroText: (obj.heroText as string) || '',
@@ -1437,6 +1583,7 @@ export default function DaneelCanvas() {
             if (el.type === 'reveal') return <RevealEl key={el.id} data={el.data} onChoose={text => sendAction(`choice: ${text}`)} />;
             if (el.type === 'story') return <StoryEl key={el.id} data={el.data} onChoose={text => sendAction(`choice: ${text}`)} />;
             if (el.type === 'showme') return <ShowMeEl key={el.id} data={el.data} onChoose={text => sendAction(`choice: ${text}`)} />;
+            if (el.type === 'howtalk') return <HowTalkEl key={el.id} data={el.data} onChoose={text => sendAction(`choice: ${text}`)} />;
             return null;
           })}
           {showInput && <InputEl key="input-field" placeholder={inputPlaceholder} onSubmit={text => sendAction(`user: ${text}`)} onVoice={() => sendAction('user: (voice input unavailable)')} onTyping={sendTyping} />}

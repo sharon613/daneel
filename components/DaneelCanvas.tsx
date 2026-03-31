@@ -286,13 +286,13 @@ interface ManifestLayer { concept: ManifestConcept; opacity: number; }
 
 // ─── Text styles ──────────────────────────────────────────────────────────────
 const TEXT_STYLES: Record<TextStyle, React.CSSProperties> = {
-  hero:    { fontSize: 'clamp(1.4rem,3.5vw,2.8rem)', fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.15, textAlign: 'center' },
-  big:     { fontSize: 'clamp(1.1rem,2.8vw,2.2rem)', fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.3 },
-  mid:     { fontSize: 'clamp(0.9rem,2vw,1.5rem)',    fontWeight: 300, color: '#94A3B8', lineHeight: 1.7 },
-  small:   { fontSize: 'clamp(0.8rem,1.4vw,1.05rem)', fontWeight: 300, color: '#64748B', lineHeight: 1.7 },
-  whisper: { fontSize: 'clamp(0.75rem,1.2vw,0.95rem)',fontWeight: 200, color: '#475569', fontStyle: 'italic', lineHeight: 1.7 },
-  teal:    { fontSize: 'clamp(0.9rem,2vw,1.5rem)',     fontWeight: 300, color: '#12B5C8', lineHeight: 1.7 },
-  glow:    { fontSize: 'clamp(0.9rem,2vw,1.5rem)',     fontWeight: 300, color: '#14D4E8', textShadow: '0 0 40px rgba(20,212,232,0.6)', lineHeight: 1.7 },
+  hero:    { fontSize: 'clamp(1.6rem,4vw,2.8rem)',  fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.15, textAlign: 'center' },
+  big:     { fontSize: 'clamp(1.3rem,3.5vw,2.2rem)', fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.3 },
+  mid:     { fontSize: 'clamp(1rem,4vw,1.5rem)',      fontWeight: 300, color: '#94A3B8', lineHeight: 1.7 },
+  small:   { fontSize: 'clamp(0.9rem,3.5vw,1.05rem)', fontWeight: 300, color: '#64748B', lineHeight: 1.7 },
+  whisper: { fontSize: 'clamp(0.85rem,3vw,0.95rem)',  fontWeight: 200, color: '#475569', fontStyle: 'italic', lineHeight: 1.7 },
+  teal:    { fontSize: 'clamp(1rem,4vw,1.5rem)',       fontWeight: 300, color: '#12B5C8', lineHeight: 1.7 },
+  glow:    { fontSize: 'clamp(1rem,4vw,1.5rem)',       fontWeight: 300, color: '#14D4E8', textShadow: '0 0 40px rgba(20,212,232,0.6)', lineHeight: 1.7 },
 };
 
 const AMBIENT_CSS: Record<AmbientEffect, string> = {
@@ -361,10 +361,10 @@ function TextEl({ content, style, offset }: { content: string; style: TextStyle;
   const isHero = style === 'hero'; const isBig = style === 'big';
   // Adaptive hero font — shrinks for longer text so it never dominates the screen
   const wordCount = content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
-  const heroFontSize = wordCount <= 4  ? 'clamp(2.4rem,4.5vw,3.5rem)'
-                     : wordCount <= 7  ? 'clamp(1.8rem,3.5vw,2.8rem)'
-                     : wordCount <= 12 ? 'clamp(1.4rem,2.5vw,2rem)'
-                     :                   'clamp(1.1rem,2vw,1.6rem)';
+  const heroFontSize = wordCount <= 4  ? 'clamp(2rem,6vw,3.5rem)'
+                     : wordCount <= 7  ? 'clamp(1.7rem,5vw,2.8rem)'
+                     : wordCount <= 12 ? 'clamp(1.4rem,4.5vw,2rem)'
+                     :                   'clamp(1.1rem,4vw,1.6rem)';
   const hasNewlines = content.includes('\n');
   return (
     <p style={{
@@ -405,7 +405,7 @@ function ChoicesEl({ items, onChoose, onSound }: { items: string[]; onChoose: (t
           borderRadius:0, padding:'10px 0', marginRight:'clamp(0.8rem,2vw,2.5rem)',
           cursor: chosen ? 'default' : 'pointer',
           minHeight: '44px',
-          fontSize:'clamp(0.85rem,1.5vw,1rem)',
+          fontSize:'clamp(1rem,4vw,1.1rem)',
           fontFamily:"'Inter',system-ui,sans-serif", fontWeight:300, letterSpacing:'0.06em',
           transition:'all 0.2s ease', opacity: chosen && chosen!==item ? 0.2 : 1,
           textTransform:'lowercase',
@@ -454,7 +454,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
 
   const stackStyle: React.CSSProperties = {
     fontFamily: "'Inter',system-ui,sans-serif",
-    fontSize: 'clamp(1.8rem,6.5vw,5.5rem)',
+    fontSize: 'clamp(2rem,7vw,5.5rem)',
     fontWeight: 300,
     letterSpacing: '0.06em',
     lineHeight: 1.15,
@@ -516,7 +516,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
           {labelText && (
             <p style={{
               fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(0.65rem, 1.2vw, 0.85rem)',
+              fontSize: 'clamp(0.85rem, 3vw, 0.85rem)',
               fontWeight: 300,
               letterSpacing: '0.3em',
               color: 'rgba(255,255,255,0.35)',
@@ -590,7 +590,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
         opacity: vis ? 1 : 0,
         transform: vis ? 'translateY(0) scale(1)' : `translateY(${isHero?'28px':'16px'}) scale(0.97)`,
         transition: 'opacity 1.1s cubic-bezier(0.16,1,0.3,1), transform 1.1s cubic-bezier(0.16,1,0.3,1)',
-        textAlign: 'center', maxWidth: '75vw', display: 'block',
+        textAlign: 'center', maxWidth: '90vw', display: 'block',
       }}
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: line.content }}
@@ -688,10 +688,10 @@ function HowTalkEl({ data, onChoose }: { data: HowTalkData; onChoose: (t: string
         {lineIdx >= 0 && line && (
           <p style={{
             fontFamily:"'Inter',system-ui,sans-serif",
-            fontSize: isHero ? 'clamp(1.6rem,5vw,4rem)' : 'clamp(1rem,2.2vw,1.7rem)',
+            fontSize: isHero ? 'clamp(1.6rem,5vw,4rem)' : 'clamp(1rem,4vw,1.7rem)',
             fontWeight: isHero ? 200 : 300,
             color: isHero ? '#14D4E8' : 'rgba(148,163,184,0.6)',
-            letterSpacing: '0.04em', textAlign:'center', maxWidth:'80vw',
+            letterSpacing: '0.04em', textAlign:'center', maxWidth:'92vw',
             opacity: lineVis ? 1 : 0, transition: 'opacity 1.2s ease',
           }}
             // eslint-disable-next-line react/no-danger
@@ -707,12 +707,12 @@ function HowTalkEl({ data, onChoose }: { data: HowTalkData; onChoose: (t: string
       <canvas ref={canvasRef} width={120} height={120} style={{width:120,height:120,marginTop:-20,opacity:closingStep>=1?1:0,transition:'opacity 1s ease'}} />
       <a href={data.waLink} target="_blank" rel="noopener noreferrer" style={{
         background:'rgba(20,212,232,0.1)',border:'1px solid rgba(20,212,232,0.5)',color:'#14D4E8',
-        fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.1rem,1.8vw,1.4rem)',fontWeight:300,
+        fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.1rem,4vw,1.4rem)',fontWeight:300,
         letterSpacing:'0.06em',padding:'14px 36px',borderRadius:6,cursor:'pointer',textDecoration:'none',
         display:'inline-block',marginTop:'1.5em',
         opacity:closingStep>=1?1:0,transition:'opacity 1.2s ease',
       }}>{data.waLabel}</a>
-      <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(0.9rem,1.5vw,1.1rem)',fontWeight:300,
+      <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,4vw,1.1rem)',fontWeight:300,
         color:'rgba(148,163,184,0.4)',marginTop:'2em',
         opacity:closingStep>=2?1:0,transition:'opacity 0.8s ease',
       }}>or</p>
@@ -721,8 +721,8 @@ function HowTalkEl({ data, onChoose }: { data: HowTalkData; onChoose: (t: string
         {data.choices.map((c,i) => (
           <button key={i} onClick={()=>onChoose(c)} style={{
             background:'transparent',border:'1px solid rgba(20,212,232,0.3)',color:'rgba(255,255,255,0.8)',
-            fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,1.5vw,1.2rem)',fontWeight:300,
-            letterSpacing:'0.06em',padding:'10px 22px',borderRadius:4,cursor:'pointer',
+            fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,4vw,1.2rem)',fontWeight:300,
+            letterSpacing:'0.06em',padding:'10px 16px',borderRadius:4,cursor:'pointer',
           }}>{c}</button>
         ))}
       </div>
@@ -853,12 +853,12 @@ function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) 
           opacity:step>=1?1:0,transition:'opacity 1.2s ease',margin:'-10px 0 0 0'}}
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{__html:data.closingLine1}} />
-        <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.05rem,2.1vw,1.7rem)',fontWeight:200,color:'#14D4E8',letterSpacing:'0.03em',textAlign:'right',width:'100%',
+        <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,4vw,1.7rem)',fontWeight:200,color:'#14D4E8',letterSpacing:'0.03em',textAlign:'right',width:'100%',
           opacity:step>=2?1:0,transition:'opacity 1.2s ease',margin:'0.3em 0 0 0'}}
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{__html:data.closingLine2}} />
       </div>
-      <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.2rem,2.2vw,1.8rem)',fontWeight:200,color:'rgba(148,163,184,0.7)',letterSpacing:'0.04em',textAlign:'center',
+      <p style={{fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1.1rem,4vw,1.8rem)',fontWeight:200,color:'rgba(148,163,184,0.7)',letterSpacing:'0.04em',textAlign:'center',
         opacity:step>=3?1:0,transition:'opacity 1.2s ease',margin:'1.5em 0 0 0'}}
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{__html:data.closingLine3}} />
@@ -867,8 +867,8 @@ function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) 
         {data.choices.map((c,i) => (
           <button key={i} onClick={()=>onChoose(c)} style={{
             background:'transparent',border:'1px solid rgba(20,212,232,0.3)',color:'rgba(255,255,255,0.8)',
-            fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,1.5vw,1.2rem)',fontWeight:300,
-            letterSpacing:'0.06em',padding:'10px 22px',borderRadius:4,cursor:'pointer',
+            fontFamily:"'Inter',system-ui,sans-serif",fontSize:'clamp(1rem,4vw,1.2rem)',fontWeight:300,
+            letterSpacing:'0.06em',padding:'10px 16px',borderRadius:4,cursor:'pointer',
           }}>{c}</button>
         ))}
       </div>
@@ -955,7 +955,7 @@ function StoryEl({ data, onChoose }: { data: StoryData; onChoose: (t: string) =>
           {data.act1.lines.map((line, i) => (
             <p key={i} style={{
               fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(1.1rem, 2.2vw, 1.5rem)', fontWeight: 300,
+              fontSize: 'clamp(1rem, 4vw, 1.5rem)', fontWeight: 300,
               color: 'rgba(148,163,184,0.75)', letterSpacing: '0.04em', lineHeight: 2.2,
               textAlign: 'center', margin: 0, ...fade(step > i),
             }}>{line}</p>
@@ -991,12 +991,12 @@ function StoryEl({ data, onChoose }: { data: StoryData; onChoose: (t: string) =>
   const linesCount = data.act3.lines.length;
   return (
     <div style={{ position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:20 }}>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:0, maxWidth:'80vw' }}>
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:0, maxWidth:'92vw', width:'100%' }}>
         <canvas ref={canvasRef} width={120} height={120} style={{ width:120, height:120, marginBottom:0, ...fade(step >= 0) }} />
         {data.act3.lines.map((line, i) => (
           <p key={i} style={{
             fontFamily: "'Inter',system-ui,sans-serif",
-            fontSize: 'clamp(1.15rem, 2.3vw, 1.6rem)', fontWeight: 300,
+            fontSize: 'clamp(1rem, 4vw, 1.6rem)', fontWeight: 300,
             color: line.teal ? '#14D4E8' : 'rgba(148,163,184,0.75)',
             letterSpacing: '0.04em', lineHeight: 2, textAlign: 'center', margin: 0,
             ...fade(step >= 1 + i),
@@ -1004,7 +1004,7 @@ function StoryEl({ data, onChoose }: { data: StoryData; onChoose: (t: string) =>
         ))}
         <p style={{
           fontFamily: "'Inter',system-ui,sans-serif",
-          fontSize: 'clamp(1.15rem, 2.1vw, 1.5rem)', fontWeight: 300,
+          fontSize: 'clamp(1rem, 4vw, 1.5rem)', fontWeight: 300,
           color: 'rgba(148,163,184,0.7)', letterSpacing: '0.04em',
           marginTop: '2.5em', marginBottom: '1em', textAlign: 'center',
           ...fade(step >= 1 + linesCount),
@@ -1018,8 +1018,8 @@ function StoryEl({ data, onChoose }: { data: StoryData; onChoose: (t: string) =>
             <button key={i} onClick={() => onChoose(c)} style={{
               background: 'transparent', border: '1px solid rgba(20,212,232,0.3)',
               color: 'rgba(255,255,255,0.8)', fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(1rem, 1.5vw, 1.2rem)', fontWeight: 300,
-              letterSpacing: '0.06em', padding: '10px 22px', borderRadius: 4, cursor: 'pointer',
+              fontSize: 'clamp(1rem, 4vw, 1.2rem)', fontWeight: 300,
+              letterSpacing: '0.06em', padding: '10px 16px', borderRadius: 4, cursor: 'pointer',
             }}>{c}</button>
           ))}
         </div>
@@ -1105,14 +1105,14 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
 
   return (
     <div style={{ position:'fixed', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:20 }}>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:0, maxWidth:'80vw' }}>
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:0, maxWidth:'92vw', width:'100%' }}>
         {/* Orb */}
         <canvas ref={canvasRef} width={120} height={120} style={{ width:120, height:120, marginBottom:'1.2em', ...fadeStyle(step >= 0) }} />
 
         {/* Greeting */}
         <p style={{
           fontFamily: "'Inter',system-ui,sans-serif",
-          fontSize: 'clamp(2rem, 4vw, 3.2rem)',
+          fontSize: 'clamp(1.8rem, 6vw, 3.2rem)',
           fontWeight: 200,
           letterSpacing: '0.03em',
           color: '#FFFFFF',
@@ -1124,7 +1124,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
         {/* Subtitle */}
         <p style={{
           fontFamily: "'Inter',system-ui,sans-serif",
-          fontSize: 'clamp(0.85rem, 1.5vw, 1.1rem)',
+          fontSize: 'clamp(0.95rem, 3.5vw, 1.1rem)',
           fontWeight: 300,
           color: 'rgba(148,163,184,0.6)',
           letterSpacing: '0.05em',
@@ -1137,7 +1137,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
         {data.infoLines.map((line, i) => (
           <p key={i} style={{
             fontFamily: "'Inter',system-ui,sans-serif",
-            fontSize: 'clamp(0.8rem, 1.3vw, 1rem)',
+            fontSize: 'clamp(0.95rem, 3.5vw, 1rem)',
             fontWeight: 300,
             color: '#14D4E8',
             letterSpacing: '0.06em',
@@ -1151,7 +1151,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
         {/* Ask */}
         <p style={{
           fontFamily: "'Inter',system-ui,sans-serif",
-          fontSize: 'clamp(0.95rem, 1.6vw, 1.15rem)',
+          fontSize: 'clamp(1rem, 4vw, 1.15rem)',
           fontWeight: 300,
           color: 'rgba(148,163,184,0.7)',
           letterSpacing: '0.04em',
@@ -1176,10 +1176,10 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
               border: chosen === c ? '1px solid #14D4E8' : '1px solid rgba(20,212,232,0.3)',
               color: chosen === c ? '#FFFFFF' : (chosen ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.8)'),
               fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(0.75rem, 1.1vw, 0.9rem)',
+              fontSize: 'clamp(0.95rem, 3.5vw, 0.9rem)',
               fontWeight: 300,
               letterSpacing: '0.06em',
-              padding: '10px 22px',
+              padding: '10px 14px',
               borderRadius: 4,
               cursor: chosen ? 'default' : 'pointer',
               transition: 'all 1.5s ease',

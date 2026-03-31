@@ -344,14 +344,30 @@ function getUserId() {
 let idCounter = 0;
 function nextId() { return `el-${++idCounter}-${Date.now()}`; }
 
+// On mobile (<600px), spatial offsets are greatly reduced to prevent overflow
+function getSpatialOffset(style: TextStyle): number {
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 600;
+  const scale = isMobile ? 0.15 : 1;
+  const map: Record<TextStyle, number> = {
+    hero:    0,
+    big:     40,
+    teal:    36,
+    glow:    36,
+    mid:     80,
+    small:   100,
+    whisper: 120,
+  };
+  return (Math.random()-0.5) * (map[style] || 0) * scale;
+}
+
 const SPATIAL_OFFSETS: Record<TextStyle, () => number> = {
   hero:    () => 0,
-  big:     () => (Math.random()-0.5)*40,
-  teal:    () => (Math.random()-0.5)*36,
-  glow:    () => (Math.random()-0.5)*36,
-  mid:     () => (Math.random()-0.5)*80,
-  small:   () => (Math.random()-0.5)*100,
-  whisper: () => (Math.random()-0.5)*120,
+  big:     () => getSpatialOffset('big'),
+  teal:    () => getSpatialOffset('teal'),
+  glow:    () => getSpatialOffset('glow'),
+  mid:     () => getSpatialOffset('mid'),
+  small:   () => getSpatialOffset('small'),
+  whisper: () => getSpatialOffset('whisper'),
 };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -376,6 +392,9 @@ function TextEl({ content, style, offset }: { content: string; style: TextStyle;
       transform: vis ? `translateX(${offset}px) translateY(0)` : `translateX(${offset}px) translateY(${isHero?'24px':'14px'})`,
       transition: `opacity ${isHero?'1s':'0.65s'} ease, transform ${isHero?'1s':'0.65s'} ease`,
       fontFamily: "'Inter', system-ui, sans-serif",
+      wordBreak: 'break-word',
+      overflowWrap: 'anywhere',
+      maxWidth: '92vw',
       ...(isHero ? { display: 'block', width: '100%' } : {}),
     }}>{content}</p>
   );
@@ -1531,7 +1550,7 @@ export default function DaneelCanvas() {
 
       <div className="ambient-root" style={{
         position:'fixed', inset:0, background: theme.background||'#0F1923',
-        overflow:'hidden', display:'flex', flexDirection:'column',
+        overflow:'hidden', overflowX:'hidden', display:'flex', flexDirection:'column',
         transition:'background 1.2s ease', color: theme.text||'#FFFFFF',
       }}>
 
@@ -1584,7 +1603,7 @@ export default function DaneelCanvas() {
         )}
 
         {/* ── Elements feed ── */}
-        <div ref={scrollRef} style={{ position:'relative', zIndex:10, flex:1, overflowY:'auto', padding:'clamp(1rem,5vw,4rem)', paddingBottom:'4rem', width:'100%', maxWidth:960, margin:'0 auto', boxSizing:'border-box' }}>
+        <div ref={scrollRef} style={{ position:'relative', zIndex:10, flex:1, overflowY:'auto', overflowX:'hidden', padding:'clamp(1rem,5vw,4rem)', paddingBottom:'4rem', width:'100%', maxWidth:960, margin:'0 auto', boxSizing:'border-box' }}>
           {elements.map(el => {
             if (el.type === 'text')      return <TextEl    key={el.id} content={el.content} style={el.style} offset={el.offset} />;
             if (el.type === 'visual')    return <VisualEl  key={el.id} html={el.html} />;

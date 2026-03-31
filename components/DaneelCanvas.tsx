@@ -286,11 +286,11 @@ interface ManifestLayer { concept: ManifestConcept; opacity: number; }
 
 // ─── Text styles ──────────────────────────────────────────────────────────────
 const TEXT_STYLES: Record<TextStyle, React.CSSProperties> = {
-  hero:    { fontSize: 'clamp(1.6rem,4vw,2.8rem)',  fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.15, textAlign: 'center' },
-  big:     { fontSize: 'clamp(1.3rem,3.5vw,2.2rem)', fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.3 },
+  hero:    { fontSize: 'clamp(1.6rem,5vw,2.8rem)',  fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.15, textAlign: 'center' },
+  big:     { fontSize: 'clamp(1.4rem,4.5vw,2.2rem)', fontWeight: 200, color: '#FFFFFF',  letterSpacing: '0.03em', lineHeight: 1.3 },
   mid:     { fontSize: 'clamp(1rem,4vw,1.5rem)',      fontWeight: 300, color: '#94A3B8', lineHeight: 1.7 },
-  small:   { fontSize: 'clamp(0.9rem,3.5vw,1.05rem)', fontWeight: 300, color: '#64748B', lineHeight: 1.7 },
-  whisper: { fontSize: 'clamp(0.85rem,3vw,0.95rem)',  fontWeight: 200, color: '#475569', fontStyle: 'italic', lineHeight: 1.7 },
+  small:   { fontSize: 'clamp(0.95rem,3.5vw,1.05rem)', fontWeight: 300, color: '#64748B', lineHeight: 1.7 },
+  whisper: { fontSize: 'clamp(0.9rem,3vw,0.95rem)',   fontWeight: 200, color: '#475569', fontStyle: 'italic', lineHeight: 1.7 },
   teal:    { fontSize: 'clamp(1rem,4vw,1.5rem)',       fontWeight: 300, color: '#12B5C8', lineHeight: 1.7 },
   glow:    { fontSize: 'clamp(1rem,4vw,1.5rem)',       fontWeight: 300, color: '#14D4E8', textShadow: '0 0 40px rgba(20,212,232,0.6)', lineHeight: 1.7 },
 };
@@ -361,10 +361,10 @@ function TextEl({ content, style, offset }: { content: string; style: TextStyle;
   const isHero = style === 'hero'; const isBig = style === 'big';
   // Adaptive hero font — shrinks for longer text so it never dominates the screen
   const wordCount = content.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
-  const heroFontSize = wordCount <= 4  ? 'clamp(2rem,6vw,3.5rem)'
-                     : wordCount <= 7  ? 'clamp(1.7rem,5vw,2.8rem)'
-                     : wordCount <= 12 ? 'clamp(1.4rem,4.5vw,2rem)'
-                     :                   'clamp(1.1rem,4vw,1.6rem)';
+  const heroFontSize = wordCount <= 4  ? 'clamp(1.8rem,7vw,3.5rem)'
+                     : wordCount <= 7  ? 'clamp(1.6rem,6vw,2.8rem)'
+                     : wordCount <= 12 ? 'clamp(1.3rem,5vw,2rem)'
+                     :                   'clamp(1.1rem,4.5vw,1.6rem)';
   const hasNewlines = content.includes('\n');
   return (
     <p style={{
@@ -516,7 +516,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
           {labelText && (
             <p style={{
               fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(0.85rem, 3vw, 0.85rem)',
+              fontSize: 'clamp(0.9rem, 4vw, 0.95rem)',
               fontWeight: 300,
               letterSpacing: '0.3em',
               color: 'rgba(255,255,255,0.35)',
@@ -590,7 +590,7 @@ function CinematicEl({ lines, after, onChoose, onSubmit, onVoice, onTyping }: {
         opacity: vis ? 1 : 0,
         transform: vis ? 'translateY(0) scale(1)' : `translateY(${isHero?'28px':'16px'}) scale(0.97)`,
         transition: 'opacity 1.1s cubic-bezier(0.16,1,0.3,1), transform 1.1s cubic-bezier(0.16,1,0.3,1)',
-        textAlign: 'center', maxWidth: '90vw', display: 'block',
+        textAlign: 'center', maxWidth: 'min(92vw, 700px)', display: 'block',
       }}
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: line.content }}
@@ -740,7 +740,7 @@ function ShowMeEl({ data, onChoose }: { data: ShowMeData; onChoose: (t: string) 
   const featureStyles = useRef(data.features.map((_, i) => {
     const tier = i < 7 ? 'big' : i < 20 ? 'med' : 'small';
     const isTeal = Math.random() > 0.55;
-    const size = tier === 'big' ? 'clamp(1.1rem,3.2vw,2.6rem)' : tier === 'med' ? 'clamp(0.8rem,2vw,1.5rem)' : 'clamp(0.65rem,1.4vw,1.1rem)';
+    const size = tier === 'big' ? 'clamp(1.1rem,4vw,2.6rem)' : tier === 'med' ? 'clamp(0.9rem,4vw,1.5rem)' : 'clamp(0.8rem,4vw,1.1rem)';
     const color = isTeal ? '#14D4E8' : tier === 'big' ? 'rgba(255,255,255,0.9)' : tier === 'med' ? 'rgba(255,255,255,0.7)' : 'rgba(148,163,184,0.5)';
     return { size, color };
   })).current;
@@ -1124,7 +1124,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
         {/* Subtitle */}
         <p style={{
           fontFamily: "'Inter',system-ui,sans-serif",
-          fontSize: 'clamp(0.95rem, 3.5vw, 1.1rem)',
+          fontSize: 'clamp(0.95rem, 4vw, 1.1rem)',
           fontWeight: 300,
           color: 'rgba(148,163,184,0.6)',
           letterSpacing: '0.05em',
@@ -1137,7 +1137,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
         {data.infoLines.map((line, i) => (
           <p key={i} style={{
             fontFamily: "'Inter',system-ui,sans-serif",
-            fontSize: 'clamp(0.95rem, 3.5vw, 1rem)',
+            fontSize: 'clamp(0.95rem, 4vw, 1rem)',
             fontWeight: 300,
             color: '#14D4E8',
             letterSpacing: '0.06em',
@@ -1176,7 +1176,7 @@ function RevealEl({ data, onChoose }: { data: RevealData; onChoose: (t: string) 
               border: chosen === c ? '1px solid #14D4E8' : '1px solid rgba(20,212,232,0.3)',
               color: chosen === c ? '#FFFFFF' : (chosen ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.8)'),
               fontFamily: "'Inter',system-ui,sans-serif",
-              fontSize: 'clamp(0.95rem, 3.5vw, 0.9rem)',
+              fontSize: 'clamp(1rem, 4vw, 1.2rem)',
               fontWeight: 300,
               letterSpacing: '0.06em',
               padding: '10px 14px',
